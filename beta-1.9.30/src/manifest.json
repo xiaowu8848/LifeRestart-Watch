@@ -1,0 +1,104 @@
+{
+  "package": "dsh.ab.lr",
+  "name": "人生重开(AB)",
+  "versionName": "Beta_1.9.30",
+  "versionCode": 89,
+  "minPlatformVersion": 1200,
+  "icon": "/common/images/icon.png",
+  "deviceTypeList": [
+    "watch",
+    "band"
+  ],
+  "features": [
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "system.file"
+    },
+    {
+      "name": "system.prompt"
+    },
+    {
+      "name": "system.vibrator"
+    },
+    {
+      "name": "system.brightness"
+    },
+    {
+      "name": "system.audio"
+    },
+    {
+      "name": "system.device"
+    }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": 432,
+    "background": {
+      "features": [
+        "system.audio"
+      ]
+    }
+  },
+  "display": {
+    "backgroundColor": "#0E0E12"
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": {
+        "component": "index"
+      },
+      "pages/pick": {
+        "component": "pick"
+      },
+      "pages/alloc": {
+        "component": "alloc"
+      },
+      "pages/life": {
+        "component": "life"
+      },
+      "pages/summary": {
+        "component": "summary"
+      },
+      "pages/keep": {
+        "component": "keep"
+      },
+      "pages/draw": {
+        "component": "draw"
+      },
+      "pages/achv": {
+        "component": "achv"
+      },
+      "pages/about": {
+        "component": "about"
+      },
+      "pages/settings": {
+        "component": "settings"
+      },
+      "pages/saves": {
+        "component": "saves"
+      },
+      "pages/mode": {
+        "component": "mode"
+      },
+      "pages/cheat": {
+        "component": "cheat"
+      },
+      "pages/cheatalloc": {
+        "component": "cheatalloc"
+      },
+      "pages/chara": {
+        "component": "chara"
+      },
+      "pages/charadetail": {
+        "component": "charadetail"
+      }
+    }
+  },
+  "minAPILevel": 1
+}

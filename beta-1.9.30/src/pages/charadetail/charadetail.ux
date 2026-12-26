@@ -1,0 +1,689 @@
+<template>
+  <div class="page">
+    <div class="head">
+      <text class="headName">{{ charaName }}</text>
+    </div>
+    <div class="props">
+      <div class="propRow">
+        <text class="propName">颜值</text>
+        <text class="propVal">{{ charm }}</text>
+      </div>
+      <div class="propRow">
+        <text class="propName">智力</text>
+        <text class="propVal">{{ intelligence }}</text>
+      </div>
+      <div class="propRow">
+        <text class="propName">体质</text>
+        <text class="propVal">{{ strength }}</text>
+      </div>
+      <div class="propRow">
+        <text class="propName">家境</text>
+        <text class="propVal">{{ money }}</text>
+      </div>
+    </div>
+    <text class="secTitle">所带天赋</text>
+    <div if="{{talents[0] && 4 === talents[0].g}}" class="tRow t4">
+      <div class="tHead">
+        <text class="tName">{{ talents[0].name }}</text>
+        <text class="tGrade">{{ talents[0].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[0].desc }}</text>
+    </div>
+    <div if="{{talents[0] && 3 === talents[0].g}}" class="tRow t3">
+      <div class="tHead">
+        <text class="tName">{{ talents[0].name }}</text>
+        <text class="tGrade">{{ talents[0].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[0].desc }}</text>
+    </div>
+    <div if="{{talents[0] && 2 === talents[0].g}}" class="tRow t2">
+      <div class="tHead">
+        <text class="tName">{{ talents[0].name }}</text>
+        <text class="tGrade">{{ talents[0].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[0].desc }}</text>
+    </div>
+    <div if="{{talents[0] && 1 === talents[0].g}}" class="tRow t1">
+      <div class="tHead">
+        <text class="tName">{{ talents[0].name }}</text>
+        <text class="tGrade">{{ talents[0].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[0].desc }}</text>
+    </div>
+    <div if="{{talents[0] && 0 === talents[0].g}}" class="tRow t0">
+      <div class="tHead">
+        <text class="tName">{{ talents[0].name }}</text>
+        <text class="tGrade">{{ talents[0].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[0].desc }}</text>
+    </div>
+    <div if="{{talents[1] && 4 === talents[1].g}}" class="tRow t4">
+      <div class="tHead">
+        <text class="tName">{{ talents[1].name }}</text>
+        <text class="tGrade">{{ talents[1].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[1].desc }}</text>
+    </div>
+    <div if="{{talents[1] && 3 === talents[1].g}}" class="tRow t3">
+      <div class="tHead">
+        <text class="tName">{{ talents[1].name }}</text>
+        <text class="tGrade">{{ talents[1].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[1].desc }}</text>
+    </div>
+    <div if="{{talents[1] && 2 === talents[1].g}}" class="tRow t2">
+      <div class="tHead">
+        <text class="tName">{{ talents[1].name }}</text>
+        <text class="tGrade">{{ talents[1].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[1].desc }}</text>
+    </div>
+    <div if="{{talents[1] && 1 === talents[1].g}}" class="tRow t1">
+      <div class="tHead">
+        <text class="tName">{{ talents[1].name }}</text>
+        <text class="tGrade">{{ talents[1].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[1].desc }}</text>
+    </div>
+    <div if="{{talents[1] && 0 === talents[1].g}}" class="tRow t0">
+      <div class="tHead">
+        <text class="tName">{{ talents[1].name }}</text>
+        <text class="tGrade">{{ talents[1].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[1].desc }}</text>
+    </div>
+    <div if="{{talents[2] && 4 === talents[2].g}}" class="tRow t4">
+      <div class="tHead">
+        <text class="tName">{{ talents[2].name }}</text>
+        <text class="tGrade">{{ talents[2].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[2].desc }}</text>
+    </div>
+    <div if="{{talents[2] && 3 === talents[2].g}}" class="tRow t3">
+      <div class="tHead">
+        <text class="tName">{{ talents[2].name }}</text>
+        <text class="tGrade">{{ talents[2].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[2].desc }}</text>
+    </div>
+    <div if="{{talents[2] && 2 === talents[2].g}}" class="tRow t2">
+      <div class="tHead">
+        <text class="tName">{{ talents[2].name }}</text>
+        <text class="tGrade">{{ talents[2].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[2].desc }}</text>
+    </div>
+    <div if="{{talents[2] && 1 === talents[2].g}}" class="tRow t1">
+      <div class="tHead">
+        <text class="tName">{{ talents[2].name }}</text>
+        <text class="tGrade">{{ talents[2].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[2].desc }}</text>
+    </div>
+    <div if="{{talents[2] && 0 === talents[2].g}}" class="tRow t0">
+      <div class="tHead">
+        <text class="tName">{{ talents[2].name }}</text>
+        <text class="tGrade">{{ talents[2].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[2].desc }}</text>
+    </div>
+    <div if="{{talents[3] && 4 === talents[3].g}}" class="tRow t4">
+      <div class="tHead">
+        <text class="tName">{{ talents[3].name }}</text>
+        <text class="tGrade">{{ talents[3].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[3].desc }}</text>
+    </div>
+    <div if="{{talents[3] && 3 === talents[3].g}}" class="tRow t3">
+      <div class="tHead">
+        <text class="tName">{{ talents[3].name }}</text>
+        <text class="tGrade">{{ talents[3].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[3].desc }}</text>
+    </div>
+    <div if="{{talents[3] && 2 === talents[3].g}}" class="tRow t2">
+      <div class="tHead">
+        <text class="tName">{{ talents[3].name }}</text>
+        <text class="tGrade">{{ talents[3].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[3].desc }}</text>
+    </div>
+    <div if="{{talents[3] && 1 === talents[3].g}}" class="tRow t1">
+      <div class="tHead">
+        <text class="tName">{{ talents[3].name }}</text>
+        <text class="tGrade">{{ talents[3].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[3].desc }}</text>
+    </div>
+    <div if="{{talents[3] && 0 === talents[3].g}}" class="tRow t0">
+      <div class="tHead">
+        <text class="tName">{{ talents[3].name }}</text>
+        <text class="tGrade">{{ talents[3].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[3].desc }}</text>
+    </div>
+    <div if="{{talents[4] && 3 === talents[4].g}}" class="tRow t3">
+      <div class="tHead">
+        <text class="tName">{{ talents[4].name }}</text>
+        <text class="tGrade">{{ talents[4].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[4].desc }}</text>
+    </div>
+    <div if="{{talents[4] && 2 === talents[4].g}}" class="tRow t2">
+      <div class="tHead">
+        <text class="tName">{{ talents[4].name }}</text>
+        <text class="tGrade">{{ talents[4].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[4].desc }}</text>
+    </div>
+    <div if="{{talents[4] && 1 === talents[4].g}}" class="tRow t1">
+      <div class="tHead">
+        <text class="tName">{{ talents[4].name }}</text>
+        <text class="tGrade">{{ talents[4].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[4].desc }}</text>
+    </div>
+    <div if="{{talents[4] && 0 === talents[4].g}}" class="tRow t0">
+      <div class="tHead">
+        <text class="tName">{{ talents[4].name }}</text>
+        <text class="tGrade">{{ talents[4].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[4].desc }}</text>
+    </div>
+    <div if="{{pageCount > 1}}" class="nav">
+      <div if="{{canPrev}}" class="navBtn" @click="onPrev">
+        <text class="navText">上一页</text>
+      </div>
+      <div if="{{!canPrev}}" class="navSpace"></div>
+      <text class="pageInfo">{{ pageIndex + 1 + '/' + pageCount }}</text>
+      <div if="{{canNext}}" class="navBtn" @click="onNext">
+        <text class="navText">下一页</text>
+      </div>
+      <div if="{{!canNext}}" class="navSpace"></div>
+    </div>
+    <div class="foot">
+      <div class="btnBack" @click="onBack">
+        <text class="btnBackText">返回</text>
+      </div>
+    </div>
+    <div if="{{loading}}" class="mask">
+      <text class="maskText">{{ loadText }}</text>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+const prompt = require('@system.prompt');
+const prefs = require('../../common/scripts/prefs');
+const resource = require('../../common/scripts/resource');
+const repo1 = require('../../common/scripts/repo');
+const errlog = require('../../common/scripts/errlog');
+const achvcode = require('../../common/scripts/achvcode');
+
+let u = ['普通', '稀有', '史诗', '传说', '红色'],
+  f = ['t0', 't1', 't2', 't3'];
+
+export default {
+  private: {
+    charaId: '',
+    charaName: '',
+    charm: 0,
+    intelligence: 0,
+    strength: 0,
+    money: 0,
+    talents: [],
+    pageIndex: 0,
+    pageCount: 1,
+    canPrev: false,
+    canNext: false,
+    loading: true,
+    loadText: '正在加载…',
+  },
+  onInit() {
+    (prefs.prepare(),
+      errlog.guard(
+        'charadetail.onInit',
+        () => {
+          resource.loadAll(['talents', 'characters'], (t, e) => {
+            if (!t) {
+              (errlog.record('charadetail.loadData', Error(resource.describeError(e))),
+                prompt.showToast({
+                  message: '数据加载失败',
+                }),
+                router.back());
+              return;
+            }
+            errlog.guard(
+              'charadetail.build',
+              () => {
+                ((this.repo = achvcode.createRepo(t)), this.build());
+              },
+              () => {
+                router.back();
+              },
+            );
+          });
+        },
+        () => {
+          router.back();
+        },
+      ));
+  },
+  build() {
+    this.repo.talents();
+    let t = this,
+      e = function (e, n, router) {
+        ((t.charaName = e),
+          (t.charm = n.charm || 0),
+          (t.intelligence = n.intelligence || 0),
+          (t.strength = n.strength || 0),
+          (t.money = n.money || 0),
+          (t.list = router),
+          (t.pageIndex = 0),
+          (t.pageCount = Math.max(1, Math.ceil(router.length / 5))),
+          (t.loading = false),
+          t.renderPage());
+      };
+    if ('unique' === this.charaId)
+      return void repo1.loadRun((t) => {
+        let n = t && t.unique;
+        if (!n) {
+          (prompt.showToast({
+            message: '会话已过期',
+          }),
+            router.back());
+          return;
+        }
+        let prefs = n.property || {};
+        e(
+          '独一无二的我',
+          {
+            charm: prefs.CHR,
+            intelligence: prefs.INT,
+            strength: prefs.STR,
+            money: prefs.MNY,
+          },
+          (n.talent || []).slice(),
+        );
+      });
+    let n = this.repo.characters()[this.charaId];
+    if (!n) {
+      (prompt.showToast({
+        message: '角色不存在',
+      }),
+        router.back());
+      return;
+    }
+    let prefs = n.p || {};
+    e(
+      n.n,
+      {
+        charm: prefs.CHR,
+        intelligence: prefs.INT,
+        strength: prefs.STR,
+        money: prefs.MNY,
+      },
+      (n.t || []).slice(),
+    );
+  },
+  renderPage() {
+    let t = this.repo.talents(),
+      e = 5 * this.pageIndex,
+      n = this.list || [],
+      router = [];
+    for (let prompt = 0; prompt < 5; prompt++) {
+      let prefs = n[e + prompt],
+        resource = undefined !== prefs ? t[prefs] : null;
+      if (!resource) continue;
+      let repo1 = 'number' == typeof resource.grade ? resource.grade : 0;
+      router.push({
+        name: resource.name,
+        desc: resource.description,
+        gradeName: u[repo1] || '普通',
+        g: repo1,
+        cls: f[repo1] || f[0],
+      });
+    }
+    ((this.talents = router),
+      (this.canPrev = this.pageIndex > 0),
+      (this.canNext = this.pageIndex < this.pageCount - 1));
+  },
+  onPrev() {
+    this.pageIndex <= 0 || ((this.pageIndex = this.pageIndex - 1), this.renderPage());
+  },
+  onNext() {
+    this.pageIndex >= this.pageCount - 1 || ((this.pageIndex = this.pageIndex + 1), this.renderPage());
+  },
+  onBack() {
+    router.back();
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  position: relative;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+.head {
+  width: 364px;
+  height: 42px;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.headName {
+  font-size: 30px;
+  color: #f59e0b;
+  font-weight: bold;
+}
+
+.props {
+  width: 364px;
+  height: 42px;
+  background-color: #1a1a22;
+  border-radius: 14px;
+  flex-direction: row;
+  justify-content: space-between;
+  padding-left: 14px;
+  padding-right: 8px;
+  margin-bottom: 5px;
+}
+
+.propRow {
+  width: 84px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.propName {
+  font-size: 16px;
+  color: #a0a0ae;
+}
+
+.propVal {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.secTitle {
+  width: 364px;
+  height: 22px;
+  font-size: 17px;
+  color: #7a7a88;
+  margin-bottom: 3px;
+}
+
+.tRow {
+  width: 364px;
+  height: 40px;
+  border-radius: 12px;
+  border-left-width: 4px;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 12px;
+  padding-right: 10px;
+  margin-bottom: 4px;
+}
+
+.t0 {
+  background-color: #22222a;
+  border-left-color: #55555f;
+}
+
+.t1 {
+  background-color: #16305c;
+  border-left-color: #3d7eff;
+}
+
+.t2 {
+  background-color: #3d1a66;
+  border-left-color: #a855f7;
+}
+
+.t3 {
+  background-color: #663d0a;
+  border-left-color: #f59e0b;
+}
+
+.t4 {
+  background-color: #5c1020;
+  border-left-color: #ef4444;
+}
+
+.tHead {
+  width: 336px;
+  height: 22px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tName {
+  font-size: 17px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.tGrade {
+  font-size: 13px;
+  color: #c8c8d0;
+}
+
+.tDesc {
+  width: 336px;
+  height: 16px;
+  font-size: 14px;
+  color: #c8c8d0;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.nav {
+  width: 364px;
+  height: 38px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.navBtn {
+  width: 94px;
+  height: 38px;
+  background-color: #2a2a34;
+  border-radius: 19px;
+  justify-content: center;
+  align-items: center;
+}
+
+.navSpace {
+  width: 94px;
+  height: 38px;
+}
+
+.navText {
+  font-size: 16px;
+  color: #ededf0;
+}
+
+.pageInfo {
+  font-size: 17px;
+  color: #ededf0;
+  font-weight: bold;
+}
+
+.foot {
+  width: 364px;
+  height: 44px;
+  margin-top: 5px;
+}
+
+.btnBack {
+  width: 364px;
+  height: 44px;
+  background-color: #3d7eff;
+  border-radius: 27px;
+  justify-content: center;
+  align-items: center;
+}
+
+.btnBackText {
+  font-size: 19px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #0e0e12;
+  justify-content: center;
+  align-items: center;
+}
+
+.maskText {
+  font-size: 24px;
+  color: #3d7eff;
+  font-weight: bold;
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .head {
+    height: 48px;
+    margin-bottom: 2px;
+  }
+  
+  .props {
+    height: 52px;
+    margin-bottom: 4px;
+  }
+  
+  .secTitle {
+    margin-bottom: 2px;
+  }
+  
+  .propName {
+    font-size: 19px;
+  }
+  
+  .propVal {
+    font-size: 22px;
+  }
+  
+  .tRow {
+    height: 54px;
+    margin-bottom: 2px;
+  }
+  
+  .tHead {
+    height: 28px;
+  }
+  
+  .tName {
+    font-size: 22px;
+  }
+  
+  .tGrade {
+    font-size: 18px;
+  }
+  
+  .tDesc {
+    height: 26px;
+    font-size: 19px;
+  }
+  
+  .nav {
+    height: 54px;
+  }
+  
+  .navBtn {
+    height: 54px;
+  }
+  
+  .navSpace {
+    height: 54px;
+  }
+  
+  .navText {
+    font-size: 22px;
+  }
+  
+  .foot {
+    height: 60px;
+  }
+  
+  .btnBack {
+    height: 60px;
+  }
+  
+  .mask {
+    height: 100%;
+  }
+}
+
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .head { width: 100%; height: 56px; margin-bottom: 6px; }
+  .headName { font-size: 36px; }
+  .props { width: 100%; height: 58px; border-radius: 16px; padding-left: 16px; padding-right: 10px; margin-bottom: 8px; }
+  .propRow { width: 84px; }
+  .propName { font-size: 20px; }
+  .propVal { font-size: 25px; }
+  .secTitle { width: 100%; height: 30px; font-size: 22px; margin-bottom: 4px; }
+  .tRow { width: 100%; height: 58px; border-radius: 14px; padding-left: 14px; padding-right: 12px; margin-bottom: 6px; }
+  .tHead { width: 100%; height: 30px; }
+  .tName { font-size: 25px; }
+  .tGrade { font-size: 19px; }
+  .tDesc { width: 100%; height: 24px; font-size: 20px; }
+  .nav { width: 100%; height: 52px; }
+  .navBtn, .navSpace { width: 112px; height: 52px; border-radius: 26px; }
+  .navText { font-size: 22px; }
+  .pageInfo { font-size: 22px; }
+  .foot { width: 100%; height: 78px; margin-top: 4px; }
+  .btnBack { width: 100%; height: 78px; border-radius: 39px; }
+  .btnBackText { font-size: 28px; }
+  .maskTitle { font-size: 40px; }
+  .maskText { font-size: 26px; }
+}
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .head { width: 100%; height: 26px; margin-bottom: 2px; }
+  .headName { font-size: 20px; }
+  .props { width: 100%; height: 32px; border-radius: 8px; padding-left: 6px; padding-right: 4px; margin-bottom: 3px; }
+  .propRow { width: 68px; }
+  .propName { font-size: 10px; }
+  .propVal { font-size: 13px; }
+  .secTitle { width: 100%; height: 18px; font-size: 12px; margin-bottom: 1px; }
+  .tRow { width: 100%; height: 26px; border-radius: 7px; border-left-width: 3px; padding-left: 6px; padding-right: 6px; margin-bottom: 2px; }
+  .tHead { width: 100%; height: 14px; }
+  .tName { font-size: 12px; }
+  .tGrade { font-size: 9px; }
+  .tDesc { width: 100%; height: 12px; font-size: 10px; }
+  .nav { width: 100%; height: 30px; }
+  .navBtn, .navSpace { width: 70px; height: 28px; border-radius: 14px; }
+  .navText { font-size: 12px; }
+  .pageInfo { font-size: 11px; }
+  .foot { width: 100%; height: 34px; margin-top: 3px; }
+  .btnBack { width: 100%; height: 34px; border-radius: 17px; }
+  .btnBackText { font-size: 15px; }
+  .maskTitle { font-size: 22px; }
+  .maskText { font-size: 14px; }
+}
+
+</style>

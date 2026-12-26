@@ -1,0 +1,201 @@
+<script>
+const brightness = require('@system.brightness');
+const audio = require('@system.audio');
+const file = require('@system.file');
+const prefs = require('./common/scripts/prefs');
+
+// 后台驻留用的静音音频：60 秒全静音（不走 muted/volume=0，按正常音量播放静音内容，避免系统判定没在播放）
+const BG_RES = '/common/audio/bg_silent.mp3';
+// 部分机型音频 src 只认 internal:// 本地路径，播放失败时把资源拷到应用私有目录再播
+const BG_LOCAL = 'internal://app/bg_silent.mp3';
+
+// 屏幕常亮：@system.brightness 模块直接导出 setKeepScreenOn（不是 .default）
+function applyKeep() {
+  prefs.load((p) => {
+    const keep = p.keepScreenOn === true;
+    try {
+      brightness.setKeepScreenOn({
+        keepScreenOn: !!keep,
+        success() {},
+        fail() {},
+      });
+    } catch (e) {}
+  });
+}
+
+// 后台运行（按 Vela 官方文档「后台运行」）：
+// 1. manifest.json 的 config.background.features 与顶层 features 里声明 system.audio；
+// 2. 应用切后台时，只要已声明的后台接口（这里是音频播放）正在运行，系统就让应用继续运行、
+//    留在后台（表盘顶部显示应用图标），不会把应用停掉；
+// 3. 后台接口的导入和调用放在 app.ux 里，页面切换/销毁不影响。
+// 这里循环播放一段全静音音频来维持「system.audio 正在运行」，只保后台驻留，不做任何后台年份运算；
+// 播放结束后自动续播，另有看门狗每 2 秒核对播放状态，被抢占/失败会重试，仍不行就切到 internal:// 路径播放。
+export default {
+  onCreate() {
+    this._bgOn = false;
+    this._bgLocal = false; // 当前是否用 internal:// 路径播放
+    this._bgCopy = 0; // 0 未开始 1 复制中 2 完成 3 失败
+    this._bgCopyTries = 0; // 复制尝试次数上限 2 次，失败后不再反复读写文件（避免每 2 秒复制一次占内存/IO）
+    this._bgPlayAt = 0;
+    this._bgRetry = null;
+    this._bgWatch = null;
+    applyKeep();
+    this.applyBgFromPrefs();
+  },
+  onShow() {
+    // 从后台回到前台时系统可能已重置常亮，重新按设置应用一次
+    applyKeep();
+    this.applyBgFromPrefs();
+  },
+  onHide() {
+    // 切回表盘：静音音频仍在播放，应用满足后台运行条件，继续留在后台（表盘顶部显示应用图标）
+  },
+  onDestroy() {
+    this.stopBg();
+  },
+  applyBgFromPrefs() {
+    prefs.load((p) => {
+      this.syncBg(p.bgRun === true);
+    });
+  },
+  // 设置页切换开关时也会直接调用这里，立即生效
+  syncBg(on) {
+    if (on === true) this.startBg();
+    else this.stopBg();
+  },
+  startBg() {
+    if (this._bgOn) return;
+    this._bgOn = true;
+    this.bindBgEvents();
+    // 之前已经复制过 local 资源就直接用 internal:// 路径播
+    this.playBg(this.curBgSrc());
+    this.startBgWatch();
+  },
+  stopBg() {
+    if (!this._bgOn) return;
+    this._bgOn = false;
+    this.stopBgWatch();
+    this._bgRetry && (clearTimeout(this._bgRetry), (this._bgRetry = null));
+    if (this._bgCopy === 3) {
+      this._bgCopy = 0;
+      this._bgCopyTries = 0;
+    }
+    try {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.onstop = null;
+      audio.onpause = null;
+      audio.stop();
+    } catch (e) {}
+  },
+  bindBgEvents() {
+    const t = this;
+    const replay = function () {
+      t.retryBg();
+    };
+    try {
+      audio.onended = replay;
+      audio.onerror = replay;
+      audio.onstop = replay;
+      audio.onpause = replay;
+    } catch (e) {}
+  },
+  curBgSrc() {
+    return this._bgLocal && this._bgCopy === 2 ? BG_LOCAL : BG_RES;
+  },
+  // 延迟重播：onstop/onpause 也会被系统回调（例如音频焦点被抢），只要开关还开着就再播
+  retryBg() {
+    if (!this._bgOn) return;
+    const t = this;
+    this._bgRetry && clearTimeout(this._bgRetry);
+    this._bgRetry = setTimeout(function () {
+      t._bgRetry = null;
+      if (!t._bgOn) return;
+      t.playBg(t.curBgSrc());
+    }, 200);
+  },
+  playBg(src) {
+    try {
+      this._bgPlayAt = Date.now();
+      audio.loop = true;
+      audio.src = src;
+      audio.play();
+    } catch (e) {}
+  },
+  // 看门狗：每 2 秒查一次播放状态。没在播就重试；本地资源路径播不了就把资源拷到 internal://app 再播
+  startBgWatch() {
+    this.stopBgWatch();
+    const t = this;
+    this._bgWatch = setInterval(function () {
+      if (!t._bgOn) return void t.stopBgWatch();
+      t.checkBg(t._bgTicks = (t._bgTicks || 0) + 1);
+    }, 2000);
+    this._bgTicks = 0;
+    this.checkBg(0);
+  },
+  stopBgWatch() {
+    this._bgWatch && (clearInterval(this._bgWatch), (this._bgWatch = null));
+  },
+  needCopyBg(t, n) {
+    return n >= 1 && !t._bgLocal && t._bgCopy !== 1 && t._bgCopy !== 2 && (t._bgCopyTries || 0) < 2;
+  },
+  checkBg(n) {
+    if (!this._bgOn) return;
+    const t = this;
+    let done = false;
+    try {
+      audio.getPlayState({
+        success: function (d) {
+          if (done) return;
+          done = true;
+          if (!t._bgOn) return;
+          if (d && d.state === 'play') return;
+          // 刚播过先给播放器一点时间，避免状态回报滞后时每 2 秒反复重播
+          if (Date.now() - (t._bgPlayAt || 0) >= 5000) t.playBg(t.curBgSrc());
+          if (t.needCopyBg(t, n)) t.copyBgToLocal();
+        },
+        fail: function () {
+          if (done) return;
+          done = true;
+          if (t._bgOn && t.needCopyBg(t, n)) t.copyBgToLocal();
+        },
+      });
+    } catch (e) {}
+  },
+  // 把静音音频从应用资源复制到 internal://app，改用 internal:// 路径播放（最多尝试 2 次）
+  copyBgToLocal() {
+    const t = this;
+    this._bgCopyTries = (this._bgCopyTries || 0) + 1;
+    this._bgCopy = 1;
+    try {
+      file.readArrayBuffer({
+        uri: BG_RES,
+        success: function (d) {
+          if (!d || !d.buffer) {
+            t._bgCopy = 3;
+            return;
+          }
+          file.writeArrayBuffer({
+            uri: BG_LOCAL,
+            buffer: d.buffer,
+            success: function () {
+              t._bgCopy = 2;
+              if (!t._bgOn) return;
+              t._bgLocal = true;
+              t.playBg(BG_LOCAL);
+            },
+            fail: function () {
+              t._bgCopy = 3;
+            },
+          });
+        },
+        fail: function () {
+          t._bgCopy = 3;
+        },
+      });
+    } catch (e) {
+      this._bgCopy = 3;
+    }
+  },
+};
+</script>

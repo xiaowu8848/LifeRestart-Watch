@@ -1,0 +1,604 @@
+<template>
+  <div class="page">
+    <div class="head">
+      <text class="headTitle">分配属性</text>
+      <text class="headLeft">{{ '剩余 ' + pointsLeft }}</text>
+    </div>
+    <div class="rows">
+      <div class="row">
+        <div class="rowLeft">
+          <text class="attrName">颜值</text>
+          <text class="attrHint">CHR</text>
+        </div>
+        <div class="rowRight">
+          <div class="stepBtn" @click="onMinusCharm">
+            <text class="stepText">−</text>
+          </div>
+          <text class="attrVal">{{ charmVal }}</text>
+          <div class="stepBtn" @click="onPlusCharm">
+            <text class="stepText">+</text>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="rowLeft">
+          <text class="attrName">智力</text>
+          <text class="attrHint">INT</text>
+        </div>
+        <div class="rowRight">
+          <div class="stepBtn" @click="onMinusInt">
+            <text class="stepText">−</text>
+          </div>
+          <text class="attrVal">{{ intVal }}</text>
+          <div class="stepBtn" @click="onPlusInt">
+            <text class="stepText">+</text>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="rowLeft">
+          <text class="attrName">体质</text>
+          <text class="attrHint">STR</text>
+        </div>
+        <div class="rowRight">
+          <div class="stepBtn" @click="onMinusStr">
+            <text class="stepText">−</text>
+          </div>
+          <text class="attrVal">{{ strVal }}</text>
+          <div class="stepBtn" @click="onPlusStr">
+            <text class="stepText">+</text>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="rowLeft">
+          <text class="attrName">家境</text>
+          <text class="attrHint">MNY</text>
+        </div>
+        <div class="rowRight">
+          <div class="stepBtn" @click="onMinusMny">
+            <text class="stepText">−</text>
+          </div>
+          <text class="attrVal">{{ mnyVal }}</text>
+          <div class="stepBtn" @click="onPlusMny">
+            <text class="stepText">+</text>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="rowFixed">
+      <div class="rowLeft">
+        <text class="attrName">快乐</text>
+        <text class="attrHint">SPR · 固定</text>
+      </div>
+      <text class="attrValFixed">{{ fixedSpirit }}</text>
+    </div>
+    <text class="tip">{{ tipText }}</text>
+    <div if="{{loading}}" class="mask">
+      <text class="maskText">{{ loadText }}</text>
+    </div>
+    <div class="foot">
+      <div class="btnGhost" @click="onRandom">
+        <text class="btnGhostText">随机</text>
+      </div>
+      <div class="btnMain" @click="onStart">
+        <text class="btnMainText">开始人生</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+const prompt = require('@system.prompt');
+const prefs = require('../../common/scripts/prefs');
+const repo = require('../../common/scripts/repo');
+
+require('../../common/scripts/resource');
+require('../../common/scripts/errlog');
+
+export default {
+  private: {
+    chosen: '[]',
+    extraPoints: '0',
+    baseAlloc: '',
+    charaName: '',
+    charaMode: '0',
+    pointsLeft: 0,
+    loading: false,
+    loadText: '',
+    tipText: '',
+    charmVal: 0,
+    intVal: 0,
+    strVal: 0,
+    mnyVal: 0,
+    v: {
+      charm: 0,
+      intelligence: 0,
+      strength: 0,
+      money: 0,
+    },
+    fixedSpirit: 5,
+  },
+  onInit() {
+    prefs.prepare();
+    let t = '1' === this.charaMode || 1 === this.charaMode;
+    ((this.isChara = t),
+      (this.total = t ? Number(this.extraPoints) || 0 : 20 + (Number(this.extraPoints) || 0)));
+    let e = {
+      charm: 0,
+      intelligence: 0,
+      strength: 0,
+      money: 0,
+    };
+    if (t && this.baseAlloc)
+      try {
+        let t = JSON.parse(this.baseAlloc);
+        e = {
+          charm: t.charm || 0,
+          intelligence: t.intelligence || 0,
+          strength: t.strength || 0,
+          money: t.money || 0,
+        };
+      } catch (t) {}
+    ((this.base = e),
+      (this.v = {
+        charm: 0,
+        intelligence: 0,
+        strength: 0,
+        money: 0,
+      }),
+      (this.fixedSpirit = 5),
+      this.refresh());
+  },
+  refresh() {
+    let t = this.v.charm + this.v.intelligence + this.v.strength + this.v.money;
+    if (((this.pointsLeft = this.total - t), this.isChara)) {
+      let t = this.total;
+      this.isPositive = t >= 0;
+      let e = Math.min(Math.ceil(Math.abs(t) / 2), 10);
+      ((this.limitMax = this.isPositive ? e : 0), (this.limitMin = this.isPositive ? 0 : -e));
+    } else ((this.isPositive = true), (this.limitMax = 10), (this.limitMin = 0));
+    let e = this.base || {
+      charm: 0,
+      intelligence: 0,
+      strength: 0,
+      money: 0,
+    };
+    ((this.tipText = this.isChara
+      ? this.total >= 0
+        ? '角色自带属性已计入；还能分配 ' + this.total + ' 点'
+        : '这个角色要扣 ' + -this.total + ' 点，把点数减到 0 才能开始'
+      : '单项上限 10 点；快乐固定 5 点，不可分配'),
+      (this.charmVal = e.charm + this.v.charm),
+      (this.intVal = e.intelligence + this.v.intelligence),
+      (this.strVal = e.strength + this.v.strength),
+      (this.mnyVal = e.money + this.v.money));
+  },
+  bump(t, e) {
+    let n = {
+        charm: this.v.charm,
+        intelligence: this.v.intelligence,
+        strength: this.v.strength,
+        money: this.v.money,
+      },
+      router = n[t] + e;
+    if (e > 0) {
+      if (this.pointsLeft <= 0)
+        return void prompt.showToast({
+          message: this.isChara && this.total < 0 ? '这个角色只能扣点数' : '没有剩余点数了',
+        });
+      let e = Math.min(this.limitMax, n[t] + this.pointsLeft);
+      router > e && (router = e);
+    } else if (this.isChara && this.total < 0 && this.pointsLeft >= 0) {
+      return void prompt.showToast({
+        message: '点数已经扣完了',
+      });
+    } else router < this.limitMin && (router = this.limitMin);
+    router === n[t]
+      ? e > 0 && this.v[t] >= this.limitMax
+        ? prompt.showToast({
+            message: '单项最多 ' + this.limitMax + ' 点',
+          })
+        : e < 0 &&
+          prompt.showToast({
+            message: '单项最多减到 ' + this.limitMin,
+          })
+      : ((n[t] = router),
+        (this.v.charm = n.charm),
+        (this.v.intelligence = n.intelligence),
+        (this.v.strength = n.strength),
+        (this.v.money = n.money),
+        prefs.vibrate('short'),
+        this.refresh());
+  },
+  onPlusCharm() {
+    this.bump('charm', 1);
+  },
+  onMinusCharm() {
+    this.bump('charm', -1);
+  },
+  onPlusInt() {
+    this.bump('intelligence', 1);
+  },
+  onMinusInt() {
+    this.bump('intelligence', -1);
+  },
+  onPlusStr() {
+    this.bump('strength', 1);
+  },
+  onMinusStr() {
+    this.bump('strength', -1);
+  },
+  onPlusMny() {
+    this.bump('money', 1);
+  },
+  onMinusMny() {
+    this.bump('money', -1);
+  },
+  onRandom() {
+    let t = ['charm', 'intelligence', 'strength', 'money'];
+    this.v = {
+      charm: 0,
+      intelligence: 0,
+      strength: 0,
+      money: 0,
+    };
+    let e = this.total >= 0 ? 1 : -1,
+      n = Math.abs(this.total),
+      router = 0;
+    for (; n > 0 && router < 3e3;) {
+      router++;
+      let prompt = t[Math.floor(Math.random() * t.length)],
+        prefs = this.v[prompt] + e;
+      !(prefs > this.limitMax) && !(prefs < this.limitMin) && ((this.v[prompt] = prefs), n--);
+    }
+    this.refresh();
+  },
+  onStart() {
+    if (this.loading) return;
+    if (this.pointsLeft > 0)
+      return void prompt.showToast({
+        message: '还有 ' + this.pointsLeft + ' 点未分配',
+      });
+    if (this.pointsLeft < 0)
+      return void prompt.showToast({
+        message: '还有 ' + -this.pointsLeft + ' 点需要扣除',
+      });
+    let t = [];
+    try {
+      t = JSON.parse(this.chosen);
+    } catch (e) {
+      t = [];
+    }
+    if (!t.length) {
+      (prompt.showToast({
+        message: '会话已过期',
+      }),
+        router.replace({
+          uri: 'pages/index',
+        }));
+      return;
+    }
+    ((this.loading = true), (this.loadText = '正在进入…'));
+    let e = this.base || {
+      charm: 0,
+      intelligence: 0,
+      strength: 0,
+      money: 0,
+    };
+    repo.saveRun(
+      {
+        chosen: t,
+        charaName: this.charaName || '',
+        alloc: {
+          charm: e.charm + this.v.charm,
+          intelligence: e.intelligence + this.v.intelligence,
+          strength: e.strength + this.v.strength,
+          money: e.money + this.v.money,
+          spirit: this.fixedSpirit,
+        },
+        records: [],
+      },
+      () => {
+        router.replace({
+          uri: 'pages/life',
+        });
+      },
+    );
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  position: relative;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+.head {
+  width: 364px;
+  height: 40px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.headTitle {
+  font-size: 26px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.headLeft {
+  font-size: 22px;
+  color: #3d7eff;
+  font-weight: bold;
+}
+
+.rows {
+  width: 364px;
+  flex-direction: column;
+}
+
+.row {
+  width: 364px;
+  height: 44px;
+  background-color: #1a1a22;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  padding-right: 10px;
+  margin-bottom: 5px;
+}
+
+.rowFixed {
+  width: 364px;
+  height: 52px;
+  background-color: #14141a;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  padding-right: 14px;
+  margin-bottom: 4px;
+}
+
+.attrValFixed {
+  font-size: 20px;
+  color: #7a7a88;
+  font-weight: bold;
+}
+
+.rowLeft {
+  flex-direction: column;
+}
+
+.attrName {
+  font-size: 20px;
+  color: #ededf0;
+}
+
+.attrHint {
+  font-size: 14px;
+  color: #5a5a66;
+}
+
+.rowRight {
+  flex-direction: row;
+  align-items: center;
+}
+
+.stepBtn {
+  width: 36px;
+  height: 36px;
+  background-color: #2a2a34;
+  border-radius: 18px;
+  justify-content: center;
+  align-items: center;
+}
+
+.stepText {
+  font-size: 22px;
+  color: #ffffff;
+}
+
+.attrVal {
+  width: 36px;
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: bold;
+  text-align: center;
+}
+
+.tip {
+  width: 364px;
+  font-size: 15px;
+  color: #5a5a66;
+  margin-top: 2px;
+}
+
+.mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #0e0e12;
+  justify-content: center;
+  align-items: center;
+}
+
+.maskText {
+  font-size: 24px;
+  color: #3d7eff;
+  font-weight: bold;
+}
+
+.foot {
+  width: 364px;
+  height: 50px;
+  flex-direction: row;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.btnGhost {
+  width: 110px;
+  height: 50px;
+  background-color: #24242c;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+}
+
+.btnGhostText {
+  font-size: 20px;
+  color: #ededf0;
+}
+
+.btnMain {
+  width: 244px;
+  height: 50px;
+  background-color: #3d7eff;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+  margin-left: 10px;
+}
+
+.btnMainText {
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .head {
+    height: 54px;
+  }
+  
+  .row {
+    height: 68px;
+  }
+  
+  .rowFixed {
+    height: 58px;
+  }
+  
+  .attrName {
+    font-size: 25px;
+  }
+  
+  .attrHint {
+    font-size: 18px;
+    color: #a1a1af;
+  }
+  
+  .stepBtn {
+    width: 58px;
+    height: 56px;
+    border-radius: 28px;
+  }
+  
+  .attrVal {
+    width: 56px;
+    font-size: 26px;
+  }
+  
+  .tip {
+    font-size: 20px;
+  }
+  
+  .foot {
+    height: 70px;
+  }
+  
+  .btnGhost {
+    height: 70px;
+  }
+  
+  .btnMain {
+    height: 70px;
+  }
+  
+  .mask {
+    height: 100%;
+  }
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .page { padding-top: 28px; padding-bottom: 24px; }
+  .head { width: 100%; height: 46px; margin-bottom: 6px; }
+  .headTitle { font-size: 28px; }
+  .headLeft { font-size: 24px; }
+  .rows { width: 100%; }
+  .row { width: 100%; height: 58px; margin-bottom: 6px; }
+  .rowFixed { width: 100%; height: 56px; margin-bottom: 4px; }
+  .attrName { font-size: 25px; }
+  .attrHint { font-size: 17px; }
+  .stepBtn { width: 48px; height: 46px; border-radius: 23px; }
+  .stepText { font-size: 25px; }
+  .attrVal { width: 48px; font-size: 25px; }
+  .tip { width: 100%; font-size: 18px; }
+  .foot { width: 100%; height: 58px; margin-top: 6px; }
+  .btnGhost { width: 112px; height: 58px; border-radius: 29px; }
+  .btnGhostText { font-size: 23px; }
+  .btnMain { width: 240px; height: 58px; border-radius: 29px; }
+  .btnMainText { font-size: 24px; }
+}
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .head { width: 100%; height: 56px; margin-bottom: 8px; }
+  .headTitle { font-size: 34px; }
+  .headLeft { font-size: 29px; }
+  .rows { width: 100%; }
+  .row { width: 100%; height: 68px; margin-bottom: 7px; padding: 0 12px 0 16px; border-radius: 16px; }
+  .rowFixed { width: 100%; height: 66px; margin-bottom: 6px; padding: 0 16px; border-radius: 16px; }
+  .attrValFixed { font-size: 28px; }
+  .attrName { font-size: 29px; }
+  .attrHint { font-size: 20px; }
+  .stepBtn { width: 56px; height: 50px; border-radius: 25px; }
+  .stepText { font-size: 28px; }
+  .attrVal { width: 52px; font-size: 26px; }
+  .tip { width: 100%; font-size: 22px; margin-top: 2px; }
+  .foot { width: 100%; height: 76px; margin-top: 8px; }
+  .btnGhost { width: 132px; height: 76px; border-radius: 38px; }
+  .btnGhostText { font-size: 28px; }
+  .btnMain { width: 222px; height: 76px; border-radius: 38px; }
+  .btnMainText { font-size: 29px; }
+}
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .head { width: 100%; height: 28px; margin-bottom: 4px; }
+  .headTitle { font-size: 18px; }
+  .headLeft { font-size: 15px; }
+  .rows { width: 100%; }
+  .row { width: 100%; height: 33px; margin-bottom: 3px; padding: 0 7px 0 9px; border-radius: 8px; }
+  .rowFixed { width: 100%; height: 28px; margin-bottom: 2px; padding: 0 9px; border-radius: 8px; }
+  .attrValFixed { font-size: 13px; }
+  .attrName { font-size: 14px; }
+  .attrHint { font-size: 8px; }
+  .stepBtn { width: 28px; height: 26px; border-radius: 13px; }
+  .stepText { font-size: 14px; }
+  .attrVal { width: 24px; font-size: 14px; }
+  .tip { width: 100%; font-size: 10px; margin-top: 1px; }
+  .foot { width: 100%; height: 40px; margin-top: 4px; }
+  .btnGhost { width: 88px; height: 40px; border-radius: 20px; }
+  .btnGhostText { font-size: 14px; }
+  .btnMain { width: 206px; height: 40px; border-radius: 20px; }
+  .btnMainText { font-size: 15px; }
+}
+
+</style>

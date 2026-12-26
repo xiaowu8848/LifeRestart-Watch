@@ -1,0 +1,632 @@
+<template>
+  <div class="page">
+    <div class="scoreBox">
+      <text class="scoreLabel">人生总评</text>
+      <text class="scoreNum">{{ score }}</text>
+      <text class="scoreRank">{{ rankText }}</text>
+    </div>
+    <div class="judgeList">
+      <div if="{{0 === g0}}" class="jrow g0">
+        <text class="jname">{{ n0 }}</text>
+        <text class="jval">{{ v0 }}</text>
+        <text class="jlevel">{{ l0 }}</text>
+      </div>
+      <div if="{{1 === g0}}" class="jrow g1">
+        <text class="jname">{{ n0 }}</text>
+        <text class="jval">{{ v0 }}</text>
+        <text class="jlevel">{{ l0 }}</text>
+      </div>
+      <div if="{{2 === g0}}" class="jrow g2">
+        <text class="jname">{{ n0 }}</text>
+        <text class="jval">{{ v0 }}</text>
+        <text class="jlevel">{{ l0 }}</text>
+      </div>
+      <div if="{{3 === g0}}" class="jrow g3">
+        <text class="jname">{{ n0 }}</text>
+        <text class="jval">{{ v0 }}</text>
+        <text class="jlevel">{{ l0 }}</text>
+      </div>
+      <div if="{{0 === g1}}" class="jrow g0">
+        <text class="jname">{{ n1 }}</text>
+        <text class="jval">{{ v1 }}</text>
+        <text class="jlevel">{{ l1 }}</text>
+      </div>
+      <div if="{{1 === g1}}" class="jrow g1">
+        <text class="jname">{{ n1 }}</text>
+        <text class="jval">{{ v1 }}</text>
+        <text class="jlevel">{{ l1 }}</text>
+      </div>
+      <div if="{{2 === g1}}" class="jrow g2">
+        <text class="jname">{{ n1 }}</text>
+        <text class="jval">{{ v1 }}</text>
+        <text class="jlevel">{{ l1 }}</text>
+      </div>
+      <div if="{{3 === g1}}" class="jrow g3">
+        <text class="jname">{{ n1 }}</text>
+        <text class="jval">{{ v1 }}</text>
+        <text class="jlevel">{{ l1 }}</text>
+      </div>
+      <div if="{{0 === g2}}" class="jrow g0">
+        <text class="jname">{{ n2 }}</text>
+        <text class="jval">{{ v2 }}</text>
+        <text class="jlevel">{{ l2 }}</text>
+      </div>
+      <div if="{{1 === g2}}" class="jrow g1">
+        <text class="jname">{{ n2 }}</text>
+        <text class="jval">{{ v2 }}</text>
+        <text class="jlevel">{{ l2 }}</text>
+      </div>
+      <div if="{{2 === g2}}" class="jrow g2">
+        <text class="jname">{{ n2 }}</text>
+        <text class="jval">{{ v2 }}</text>
+        <text class="jlevel">{{ l2 }}</text>
+      </div>
+      <div if="{{3 === g2}}" class="jrow g3">
+        <text class="jname">{{ n2 }}</text>
+        <text class="jval">{{ v2 }}</text>
+        <text class="jlevel">{{ l2 }}</text>
+      </div>
+      <div if="{{0 === g3}}" class="jrow g0">
+        <text class="jname">{{ n3 }}</text>
+        <text class="jval">{{ v3 }}</text>
+        <text class="jlevel">{{ l3 }}</text>
+      </div>
+      <div if="{{1 === g3}}" class="jrow g1">
+        <text class="jname">{{ n3 }}</text>
+        <text class="jval">{{ v3 }}</text>
+        <text class="jlevel">{{ l3 }}</text>
+      </div>
+      <div if="{{2 === g3}}" class="jrow g2">
+        <text class="jname">{{ n3 }}</text>
+        <text class="jval">{{ v3 }}</text>
+        <text class="jlevel">{{ l3 }}</text>
+      </div>
+      <div if="{{3 === g3}}" class="jrow g3">
+        <text class="jname">{{ n3 }}</text>
+        <text class="jval">{{ v3 }}</text>
+        <text class="jlevel">{{ l3 }}</text>
+      </div>
+      <div if="{{0 === g4}}" class="jrow g0">
+        <text class="jname">{{ n4 }}</text>
+        <text class="jval">{{ v4 }}</text>
+        <text class="jlevel">{{ l4 }}</text>
+      </div>
+      <div if="{{1 === g4}}" class="jrow g1">
+        <text class="jname">{{ n4 }}</text>
+        <text class="jval">{{ v4 }}</text>
+        <text class="jlevel">{{ l4 }}</text>
+      </div>
+      <div if="{{2 === g4}}" class="jrow g2">
+        <text class="jname">{{ n4 }}</text>
+        <text class="jval">{{ v4 }}</text>
+        <text class="jlevel">{{ l4 }}</text>
+      </div>
+      <div if="{{3 === g4}}" class="jrow g3">
+        <text class="jname">{{ n4 }}</text>
+        <text class="jval">{{ v4 }}</text>
+        <text class="jlevel">{{ l4 }}</text>
+      </div>
+      <div if="{{0 === g5}}" class="jrow g0">
+        <text class="jname">{{ n5 }}</text>
+        <text class="jval">{{ v5 }}</text>
+        <text class="jlevel">{{ l5 }}</text>
+      </div>
+      <div if="{{1 === g5}}" class="jrow g1">
+        <text class="jname">{{ n5 }}</text>
+        <text class="jval">{{ v5 }}</text>
+        <text class="jlevel">{{ l5 }}</text>
+      </div>
+      <div if="{{2 === g5}}" class="jrow g2">
+        <text class="jname">{{ n5 }}</text>
+        <text class="jval">{{ v5 }}</text>
+        <text class="jlevel">{{ l5 }}</text>
+      </div>
+      <div if="{{3 === g5}}" class="jrow g3">
+        <text class="jname">{{ n5 }}</text>
+        <text class="jval">{{ v5 }}</text>
+        <text class="jlevel">{{ l5 }}</text>
+      </div>
+      <div if="{{0 === g6}}" class="jrow g0">
+        <text class="jname">{{ n6 }}</text>
+        <text class="jval">{{ v6 }}</text>
+        <text class="jlevel">{{ l6 }}</text>
+      </div>
+      <div if="{{1 === g6}}" class="jrow g1">
+        <text class="jname">{{ n6 }}</text>
+        <text class="jval">{{ v6 }}</text>
+        <text class="jlevel">{{ l6 }}</text>
+      </div>
+      <div if="{{2 === g6}}" class="jrow g2">
+        <text class="jname">{{ n6 }}</text>
+        <text class="jval">{{ v6 }}</text>
+        <text class="jlevel">{{ l6 }}</text>
+      </div>
+      <div if="{{3 === g6}}" class="jrow g3">
+        <text class="jname">{{ n6 }}</text>
+        <text class="jval">{{ v6 }}</text>
+        <text class="jlevel">{{ l6 }}</text>
+      </div>
+    </div>
+    <div class="foot">
+      <div class="btnMain" @click="onAgain">
+        <text class="btnMainText">下一步</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+const prompt = require('@system.prompt');
+const resource = require('../../common/scripts/resource');
+const repo1 = require('../../common/scripts/repo');
+const errlog = require('../../common/scripts/errlog');
+const achvcode = require('../../common/scripts/achvcode');
+const grade = require('../../common/scripts/grade');
+
+let c = {
+    charm: '颜值',
+    intelligence: '智力',
+    strength: '体质',
+    money: '家境',
+    spirit: '快乐',
+    age: '享年',
+    summary: '总评',
+  },
+  u = {
+    summary: ['地狱', '折磨', '不佳', '普通', '优秀', '罕见', '逆天', '传说'],
+    charm: ['地狱', '折磨', '不佳', '普通', '优秀', '罕见', '逆天', '传说'],
+    money: ['地狱', '折磨', '不佳', '普通', '优秀', '罕见', '逆天', '传说'],
+    spirit: ['地狱', '折磨', '不幸', '普通', '幸福', '极乐', '天命'],
+    intelligence: ['地狱', '折磨', '不佳', '普通', '优秀', '罕见', '逆天', '传说', '识海', '元神', '仙魂'],
+    strength: [
+      '地狱',
+      '折磨',
+      '不佳',
+      '普通',
+      '优秀',
+      '罕见',
+      '逆天',
+      '传说',
+      '凝气',
+      '筑基',
+      '金丹',
+      '元婴',
+      '仙体',
+    ],
+    age: ['胎死腹中', '早夭', '少年', '盛年', '中年', '花甲', '古稀', '杖朝', '南山', '不老', '修仙', '仙寿'],
+  },
+  f = ['charm', 'intelligence', 'strength', 'money', 'spirit', 'age', 'summary'];
+function v(t, e) {
+  let n = t.slice();
+  for (let t = 0; t < e.length; t++) 0 > n.indexOf(e[t]) && n.push(e[t]);
+  return n;
+}
+
+export default {
+  private: {
+    score: 0,
+    rankText: '',
+    n0: '',
+    v0: 0,
+    l0: '',
+    g0: 0,
+    n1: '',
+    v1: 0,
+    l1: '',
+    g1: 0,
+    n2: '',
+    v2: 0,
+    l2: '',
+    g2: 0,
+    n3: '',
+    v3: 0,
+    l3: '',
+    g3: 0,
+    n4: '',
+    v4: 0,
+    l4: '',
+    g4: 0,
+    n5: '',
+    v5: 0,
+    l5: '',
+    g5: 0,
+    n6: '',
+    v6: 0,
+    l6: '',
+    g6: 0,
+  },
+  onInit() {
+    resource.loadAll(['talents', 'achievements'], (t, e) => {
+      if (!t) {
+        (errlog.record('summary.loadData', Error(resource.describeError(e))),
+          prompt.showToast({
+            message: '数据加载失败',
+          }),
+          router.replace({
+            uri: 'pages/index',
+          }));
+        return;
+      }
+      errlog.guard(
+        'summary.render',
+        () => {
+          ((this.repo = achvcode.createRepo(t)),
+            repo1.loadRun((t) => {
+              if (!t || !t.lifeProps) {
+                (errlog.record('summary.noRun', Error('run=' + JSON.stringify(t))),
+                  prompt.showToast({
+                    message: '会话已过期',
+                  }),
+                  router.replace({
+                    uri: 'pages/index',
+                  }));
+                return;
+              }
+              errlog.guard(
+                'summary.render2',
+                () => this.render(t),
+                () => {
+                  router.replace({
+                    uri: 'pages/index',
+                  });
+                },
+              );
+            }));
+        },
+        () => {
+          router.replace({
+            uri: 'pages/index',
+          });
+        },
+      );
+    });
+  },
+  render(t) {
+    let e = grade;
+    this.run = t;
+    let n = t.lifeProps,
+      router =
+        undefined !== t.score
+          ? t.score
+          : e.summary({
+              props: {
+                highest: n,
+              },
+            });
+    this.score = router;
+    let prompt = {
+        charm: n.charm,
+        intelligence: n.intelligence,
+        strength: n.strength,
+        money: n.money,
+        spirit: n.spirit,
+        age: n.age,
+        summary: router,
+      },
+      resource = ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6'],
+      repo1 = ['v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6'],
+      errlog = ['l0', 'l1', 'l2', 'l3', 'l4', 'l5', 'l6'],
+      a = ['g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
+    for (let t = 0; t < f.length; t++) {
+      let n = f[t],
+        router = prompt[n],
+        o = e.judge(n, router),
+        v = e.judgeGrade(n, o),
+        p = u[n] || u.summary;
+      ((this[resource[t]] = c[n]),
+        (this[repo1[t]] = router),
+        (this[errlog[t]] = p[o] || '传说'),
+        (this[a[t]] = v));
+    }
+    ((this.rankText = this.l6), this.commitProfile(t, prompt));
+  },
+  commitProfile(t, e) {
+    t.cheat ||
+      repo1.loadProfile((n) => {
+        let router = {
+            age: e.age,
+            charm: e.charm,
+            intelligence: e.intelligence,
+            strength: e.strength,
+            money: e.money,
+            spirit: e.spirit,
+          },
+          prompt = [];
+        try {
+          var resource, a, c;
+          let e, router, repo1, errlog, u;
+          ((resource = this.repo),
+            (a = n),
+            (c = t),
+            (e = grade),
+            (router = c.lifeProps || {}),
+            (repo1 = c.lowestProps || router),
+            (u = {
+              props: {
+                current: (errlog = {
+                  age: router.age || 0,
+                  charm: router.charm || 0,
+                  intelligence: router.intelligence || 0,
+                  strength: router.strength || 0,
+                  money: router.money || 0,
+                  spirit: router.spirit || 0,
+                }),
+                highest: errlog,
+                lowest: {
+                  age: repo1.age || 0,
+                  charm: repo1.charm || 0,
+                  intelligence: repo1.intelligence || 0,
+                  strength: repo1.strength || 0,
+                  money: repo1.money || 0,
+                  spirit: repo1.spirit || 0,
+                },
+              },
+              life: 0,
+              talents: c.chosen || [],
+              events: c.runEvents || [],
+              achievements: c.runAchievements || [],
+              talentTriggers: {},
+            }),
+            (prompt =
+              e.triggerAchievements(
+                'END',
+                u,
+                a,
+                resource.achievements(),
+                resource.achievementsByOpportunity('END'),
+              ).triggers || []));
+        } catch (t) {
+          errlog.record('summary.endAchv', t);
+        }
+        let u = {
+          times: n.times + 1,
+          locked: n.locked || null,
+          talents: v(n.talents, t.chosen || []),
+          events: v(n.events, t.runEvents || []),
+          achievements: v(v(n.achievements, t.runAchievements || []), prompt),
+          highest: n.highest
+            ? (function (t, e) {
+                let n = {},
+                  router = Object.keys(t);
+                for (let prompt = 0; prompt < router.length; prompt++) {
+                  let resource = router[prompt],
+                    repo1 = undefined === e[resource] ? t[resource] : e[resource];
+                  n[resource] = Math.max(t[resource], repo1);
+                }
+                return n;
+              })(router, n.highest)
+            : router,
+          lowest: n.lowest
+            ? (function (t, e) {
+                let n = {},
+                  router = Object.keys(t);
+                for (let prompt = 0; prompt < router.length; prompt++) {
+                  let resource = router[prompt],
+                    repo1 = undefined === e[resource] ? t[resource] : e[resource];
+                  n[resource] = Math.min(t[resource], repo1);
+                }
+                return n;
+              })(router, n.lowest)
+            : router,
+        };
+        repo1.saveProfile(u, () => {
+          this.run = t;
+        });
+      });
+  },
+  onAgain() {
+    if (this.run && this.run.cheat) {
+      (repo1.clearRun(() => {}),
+        router.replace({
+          uri: 'pages/index',
+        }));
+      return;
+    }
+    router.replace({
+      uri: 'pages/keep',
+    });
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.scoreBox {
+  width: 364px;
+  height: 86px;
+  background-color: #1a1a22;
+  border-radius: 16px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.scoreLabel {
+  font-size: 16px;
+  color: #7a7a88;
+}
+
+.scoreNum {
+  font-size: 38px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.scoreRank {
+  font-size: 17px;
+  color: #f59e0b;
+}
+
+.judgeList {
+  width: 364px;
+  flex-direction: column;
+}
+
+.jrow {
+  width: 364px;
+  height: 36px;
+  border-radius: 10px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  padding-right: 14px;
+  margin-bottom: 5px;
+}
+
+.jname {
+  width: 70px;
+  font-size: 19px;
+  color: #ededf0;
+}
+
+.jval {
+  width: 110px;
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+  text-align: center;
+}
+
+.jlevel {
+  width: 130px;
+  font-size: 18px;
+  color: #ffffff;
+  text-align: right;
+}
+
+.g0 {
+  background-color: #22222a;
+  border-left-width: 4px;
+  border-left-color: #55555f;
+}
+
+.g1 {
+  background-color: #16305c;
+  border-left-width: 4px;
+  border-left-color: #3d7eff;
+}
+
+.g2 {
+  background-color: #3d1a66;
+  border-left-width: 4px;
+  border-left-color: #a855f7;
+}
+
+.g3 {
+  background-color: #663d0a;
+  border-left-width: 4px;
+  border-left-color: #f59e0b;
+}
+
+.foot {
+  width: 364px;
+  height: 56px;
+  margin-top: auto;
+}
+
+.btnMain {
+  width: 364px;
+  height: 56px;
+  background-color: #3d7eff;
+  border-radius: 28px;
+  justify-content: center;
+  align-items: center;
+}
+
+.btnMainText {
+  font-size: 23px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .scoreBox {
+    height: 108px;
+  }
+  
+  .scoreLabel {
+    font-size: 20px;
+  }
+  
+  .scoreRank {
+    font-size: 20px;
+  }
+  
+  .scoreNum {
+    font-size: 44px;
+  }
+  
+  .jrow {
+    height: 46px;
+  }
+  
+  .jname {
+    font-size: 21px;
+  }
+  
+  .jlevel {
+    font-size: 21px;
+  }
+  
+  .jval {
+    font-size: 24px;
+  }
+  
+  .foot {
+    height: 66px;
+  }
+  
+  .btnMain {
+    height: 66px;
+  }
+  
+  .btnMainText {
+    font-size: 26px;
+  }
+}
+
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .scoreBox { width: 100%; height: 136px; border-radius: 20px; margin-bottom: 10px; }
+  .scoreLabel { font-size: 24px; }
+  .scoreNum { font-size: 58px; }
+  .scoreRank { font-size: 27px; }
+  .judgeList { width: 100%; }
+  .jrow { width: 100%; height: 48px; border-radius: 12px; padding-left: 16px; padding-right: 16px; margin-bottom: 6px; }
+  .jname { width: 76px; font-size: 25px; }
+  .jval { width: 120px; font-size: 27px; }
+  .jlevel { width: 140px; font-size: 24px; }
+  .foot { width: 100%; height: 88px; }
+  .btnMain { width: 100%; height: 84px; border-radius: 42px; }
+  .btnMainText { font-size: 30px; }
+}
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .scoreBox { width: 100%; height: 58px; border-radius: 10px; margin-bottom: 4px; }
+  .scoreLabel { font-size: 10px; }
+  .scoreNum { font-size: 28px; }
+  .scoreRank { font-size: 11px; }
+  .judgeList { width: 100%; }
+  .jrow { width: 100%; height: 23px; border-radius: 7px; border-left-width: 3px; padding-left: 6px; padding-right: 6px; margin-bottom: 3px; }
+  .jname { width: 56px; font-size: 12px; }
+  .jval { width: 84px; font-size: 13px; }
+  .jlevel { width: 104px; font-size: 12px; }
+  .foot { width: 100%; height: 38px; }
+  .btnMain { width: 100%; height: 38px; border-radius: 19px; }
+  .btnMainText { font-size: 15px; }
+}
+
+</style>

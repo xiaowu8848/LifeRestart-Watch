@@ -1,0 +1,482 @@
+<template>
+  <div class="page">
+    <div class="head">
+      <text class="headTitle">存档</text>
+      <text class="headSub">{{ tipText }}</text>
+    </div>
+    <scroll id="slist" class="slotScroll" scroll-y="{{true}}">
+      <div class="slotWrap">
+      <div class="slot">
+        <div class="slotMain" @click="onTap0">
+          <text class="slotName">{{ s0Name }}</text>
+          <text class="slotSub">{{ s0Sub }}</text>
+        </div>
+        <div if="{{s0Ok}}" class="delBtn" @click="onDel0">
+          <text class="delText">删</text>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="slotMain" @click="onTap1">
+          <text class="slotName">{{ s1Name }}</text>
+          <text class="slotSub">{{ s1Sub }}</text>
+        </div>
+        <div if="{{s1Ok}}" class="delBtn" @click="onDel1">
+          <text class="delText">删</text>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="slotMain" @click="onTap2">
+          <text class="slotName">{{ s2Name }}</text>
+          <text class="slotSub">{{ s2Sub }}</text>
+        </div>
+        <div if="{{s2Ok}}" class="delBtn" @click="onDel2">
+          <text class="delText">删</text>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="slotMain" @click="onTap3">
+          <text class="slotName">{{ s3Name }}</text>
+          <text class="slotSub">{{ s3Sub }}</text>
+        </div>
+        <div if="{{s3Ok}}" class="delBtn" @click="onDel3">
+          <text class="delText">删</text>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="slotMain" @click="onTap4">
+          <text class="slotName">{{ s4Name }}</text>
+          <text class="slotSub">{{ s4Sub }}</text>
+        </div>
+        <div if="{{s4Ok}}" class="delBtn" @click="onDel4">
+          <text class="delText">删</text>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="slotMain" @click="onTap5">
+          <text class="slotName">{{ s5Name }}</text>
+          <text class="slotSub">{{ s5Sub }}</text>
+        </div>
+        <div if="{{s5Ok}}" class="delBtn" @click="onDel5">
+          <text class="delText">删</text>
+        </div>
+      </div>
+      </div>
+    </scroll>
+    <div class="backBtn" @click="onBack">
+      <text class="backText">返回</text>
+    </div>
+    <div if="{{armNo > 0}}" class="mask" @click="onCancelDel">
+      <div class="dlg">
+        <text class="dlgTitle">{{ '删除' + armName + '？' }}</text>
+        <text class="dlgSub">删掉就找不回来了</text>
+        <div class="dlgRow">
+          <div class="dlgBtn" @click="onCancelDel">
+            <text class="dlgBtnText">取消</text>
+          </div>
+          <div class="dlgBtn dRed" @click="onConfirmDel">
+            <text class="dlgBtnText">删除</text>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+const prompt = require('@system.prompt');
+const repo = require('../../common/scripts/repo');
+const saves = require('../../common/scripts/saves');
+
+export default {
+  private: {
+    tipText: '自动保存，死亡后自动删除',
+    s0Name: '存档一',
+    s0Sub: '空',
+    s0Ok: false,
+    s1Name: '存档二',
+    s1Sub: '空',
+    s1Ok: false,
+    s2Name: '存档三',
+    s2Sub: '空',
+    s2Ok: false,
+    s3Name: '存档四',
+    s3Sub: '空',
+    s3Ok: false,
+    s4Name: '存档五',
+    s4Sub: '空',
+    s4Ok: false,
+    s5Name: '存档六',
+    s5Sub: '空',
+    s5Ok: false,
+    armNo: 0,
+    armName: '',
+  },
+  onInit() {
+    this.refresh();
+  },
+  onShow() {
+    this.refresh();
+  },
+  refresh() {
+    let t = this;
+    saves.list(function (list) {
+      let map = {};
+      for (let i = 0; i < list.length; i++) map[list[i].no] = list[i];
+      for (let i = 0; i < 6; i++) {
+        let s = map[i + 1],
+          k = 's' + i;
+        ((t[k + 'Name'] = saves.nameOf(i + 1)),
+          (t[k + 'Ok'] = !!s),
+          (t[k + 'Sub'] = s ? s.age + ' 岁 · ' + s.time : '空着'));
+      }
+    });
+  },
+  toast(m) {
+    prompt.showToast({
+      message: m,
+    });
+  },
+  load(no) {
+    let t = this;
+    saves.get(no, function (s) {
+      if (!s) return void t.toast('这个位置还没有存档');
+      if (!s.run || !s.snapshot) return void t.toast('这个存档已经没了');
+      // 旧档/损坏档缺少开局数据时直接提示，不要跳到人生页再被踢回首页
+      if (!s.run.alloc || !s.run.chosen || !s.snapshot.state || !s.snapshot.state.props)
+        return void t.toast('存档数据不完整，无法读取');
+      let run = Object.assign({}, s.run, {
+        slot: no,
+        resume: s.snapshot,
+        // 手动读档：只恢复画面，不做时间补偿
+        at: 0,
+      });
+      repo.saveRun(run, function () {
+        router.replace({
+          uri: 'pages/life',
+        });
+      });
+    });
+  },
+  arm(no) {
+    ((this.armNo = no), (this.armName = saves.nameOf(no)));
+  },
+  onTap0() {
+    this.load(1);
+  },
+  onTap1() {
+    this.load(2);
+  },
+  onTap2() {
+    this.load(3);
+  },
+  onTap3() {
+    this.load(4);
+  },
+  onTap4() {
+    this.load(5);
+  },
+  onTap5() {
+    this.load(6);
+  },
+  onDel0() {
+    this.arm(1);
+  },
+  onDel1() {
+    this.arm(2);
+  },
+  onDel2() {
+    this.arm(3);
+  },
+  onDel3() {
+    this.arm(4);
+  },
+  onDel4() {
+    this.arm(5);
+  },
+  onDel5() {
+    this.arm(6);
+  },
+  onCancelDel() {
+    ((this.armNo = 0), (this.armName = ''));
+  },
+  onConfirmDel() {
+    let t = this,
+      no = this.armNo;
+    if (!no) return;
+    ((this.armNo = 0),
+      saves.remove(no, function (ok) {
+        (t.refresh(), t.toast(false === ok ? '删除失败，请重试' : '已删除' + saves.nameOf(no)));
+      }));
+  },
+  onBack() {
+    router.back();
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  position: relative;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 26px;
+  padding-bottom: 22px;
+}
+
+.head {
+  width: 100%;
+  height: 40px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.headTitle {
+  font-size: 30px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.headSub {
+  font-size: 13px;
+  color: #6a6a78;
+}
+
+.slotScroll {
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+.slotWrap {
+  width: 100%;
+  flex-direction: column;
+}
+
+.slot {
+  width: 100%;
+  height: 56px;
+  background-color: #1a1a22;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 6px;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  border-top-color: #24242c;
+  border-right-color: #24242c;
+  border-bottom-color: #24242c;
+  border-left-color: #24242c;
+}
+
+.slotMain {
+  flex: 1;
+  height: 56px;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 16px;
+}
+
+.slotName {
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.slotSub {
+  font-size: 13px;
+  color: #8a8a98;
+  margin-top: 2px;
+}
+
+.delBtn {
+  width: 46px;
+  height: 34px;
+  background-color: #2a1414;
+  border-radius: 17px;
+  justify-content: center;
+  align-items: center;
+  margin-right: 10px;
+}
+
+.delText {
+  font-size: 16px;
+  color: #ff8080;
+}
+
+.backBtn {
+  width: 100%;
+  height: 46px;
+  background-color: #3d7eff;
+  border-radius: 23px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.backText {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.72);
+  justify-content: center;
+  align-items: center;
+}
+
+.dlg {
+  width: 320px;
+  background-color: #1a1a22;
+  border-radius: 18px;
+  flex-direction: column;
+  padding-left: 18px;
+  padding-right: 18px;
+  padding-top: 18px;
+  padding-bottom: 16px;
+}
+
+.dlgTitle {
+  width: 284px;
+  font-size: 24px;
+  color: #ffffff;
+  font-weight: bold;
+  text-align: center;
+}
+
+.dlgSub {
+  width: 284px;
+  font-size: 15px;
+  color: #8a8a98;
+  text-align: center;
+  margin-top: 6px;
+}
+
+.dlgRow {
+  width: 284px;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.dlgBtn {
+  width: 134px;
+  height: 50px;
+  background-color: #2a2a34;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+}
+
+.dRed {
+  background-color: #b91c1c;
+}
+
+.dlgBtnText {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .head {
+    height: 46px;
+  }
+  
+  .slot {
+    height: 66px;
+  }
+  
+  .slotMain {
+    height: 66px;
+  }
+  
+  .slotName {
+    font-size: 24px;
+  }
+  
+  .slotSub {
+    font-size: 15px;
+  }
+  
+  .delBtn {
+    width: 52px;
+    height: 38px;
+  }
+  
+  .delText {
+    font-size: 18px;
+  }
+  
+  .backBtn {
+    height: 56px;
+  }
+  
+  .mask {
+    height: 100%;
+  }
+}
+
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .head { width: 100%; height: 52px; margin-bottom: 8px; }
+  .headTitle { font-size: 36px; }
+  .headSub { font-size: 17px; }
+  .slotScroll { width: 100%; flex: 1; }
+  .slotWrap { width: 100%; }
+  .slot { width: 100%; height: 84px; border-radius: 16px; margin-bottom: 8px; }
+  .slotMain { height: 84px; padding-left: 18px; }
+  .slotName { font-size: 28px; }
+  .slotSub { font-size: 17px; margin-top: 2px; }
+  .delBtn { width: 64px; height: 46px; border-radius: 23px; margin-right: 12px; }
+  .delText { font-size: 21px; }
+  .backBtn { width: 100%; height: 84px; border-radius: 42px; margin-top: 6px; }
+  .backText { font-size: 28px; }
+  .dlg { width: 344px; border-radius: 22px; padding: 20px; }
+  .dlgTitle { width: 100%; font-size: 30px; }
+  .dlgSub { width: 100%; font-size: 19px; margin-top: 8px; }
+  .dlgRow { width: 100%; margin-top: 18px; }
+  .dlgBtn { width: 150px; height: 62px; border-radius: 31px; }
+  .dlgBtnText { font-size: 24px; }
+}
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .head { width: 100%; height: 30px; margin-bottom: 3px; }
+  .headTitle { font-size: 19px; }
+  .headSub { width: 150px; font-size: 9px; text-align: right; lines: 1; text-overflow: ellipsis; }
+  .slotScroll { width: 100%; flex: 1; }
+  .slotWrap { width: 100%; }
+  .slot { width: 100%; height: 35px; border-radius: 8px; margin-bottom: 4px; }
+  .slotMain { height: 35px; padding-left: 8px; }
+  .slotName { font-size: 14px; }
+  .slotSub { font-size: 8.5px; margin-top: 0; }
+  .delBtn { width: 36px; height: 24px; border-radius: 12px; margin-right: 6px; }
+  .delText { font-size: 11px; }
+  .backBtn { width: 100%; height: 36px; border-radius: 18px; margin-top: 4px; }
+  .backText { font-size: 15px; }
+  .dlg { width: 272px; border-radius: 14px; padding: 12px; }
+  .dlgTitle { width: 100%; font-size: 17px; }
+  .dlgSub { width: 100%; font-size: 11px; margin-top: 4px; }
+  .dlgRow { width: 100%; margin-top: 10px; }
+  .dlgBtn { width: 118px; height: 36px; border-radius: 18px; }
+  .dlgBtnText { font-size: 13px; }
+}
+
+</style>

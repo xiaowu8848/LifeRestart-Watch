@@ -1,0 +1,450 @@
+<template>
+  <div class="page">
+    <div class="bar">
+      <text class="barTitle">{{ '选天赋 · ' + total + ' 个' }}</text>
+      <text class="barCount">{{ '已选 ' + chosenCount + ' / ' + maxPick }}</text>
+    </div>
+    <scroll id="tlist" class="talentList" scroll-y="{{ true }}" onscroll="onScroll">
+      <div class="vpad" style="height: {{padTop}}px;"></div>
+      <div class="li" for="{{ items }}">
+        <div class="{{ $item.cls }}" @click="onTapItem($idx)">
+          <div class="cardHead">
+            <text class="talentName">{{ $item.name }}</text>
+            <text class="gradeTag">{{ $item.tag }}</text>
+          </div>
+          <text class="talentDesc">{{ $item.desc }}</text>
+        </div>
+      </div>
+      <div class="vpad" style="height: {{padBottom}}px;"></div>
+    </scroll>
+    <div class="foot">
+      <div class="btnSub" @click="onClear">
+        <text class="btnSubText">清空</text>
+      </div>
+      <div class="btnMain" @click="onNext">
+        <text class="btnMainText">确定</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+const prompt = require('@system.prompt');
+const prefs = require('../../common/scripts/prefs');
+const resource = require('../../common/scripts/resource');
+const errlog = require('../../common/scripts/errlog');
+const achvcode = require('../../common/scripts/achvcode');
+const game = require('../../common/scripts/game');
+const layout = require('../../common/scripts/layout');
+
+require('../../common/scripts/repo');
+let l = ['普通', '稀有', '史诗', '传说', '红色'];
+
+export default {
+  private: {
+    talentIds: '[]',
+    pickMax: '3',
+    maxPick: 3,
+    all: [],
+    items: [],
+    total: 0,
+    chosenCount: 0,
+    winStart: 0,
+    rowH: 89,
+    padTop: 0,
+    padBottom: 0,
+  },
+  onInit() {
+    (this._layout = layout.detect((p) => {
+      this.rowH = layout.listRow(p.mode, 'pick');
+      if (this.all && this.all.length) this.refresh();
+    }),
+      (this.rowH = layout.listRow((this._layout && this._layout.mode) || 'rect', 'pick')),
+      prefs.prepare(),
+      errlog.guard(
+        'pick.onInit',
+        () => {
+          resource.loadAll(['talents', 'achievements'], (t, e) => {
+            if (!t) {
+              (errlog.record('pick.loadData', Error(resource.describeError(e))),
+                prompt.showToast({
+                  message: '数据加载失败',
+                }),
+                router.replace({
+                  uri: 'pages/index',
+                }));
+              return;
+            }
+            errlog.guard(
+              'pick.build',
+              () => {
+                ((this.repo = achvcode.createRepo(t)), this.build());
+              },
+              () => {
+                router.replace({
+                  uri: 'pages/index',
+                });
+              },
+            );
+          });
+        },
+        () => {
+          router.replace({
+            uri: 'pages/index',
+          });
+        },
+      ));
+  },
+  build() {
+    let t = [];
+    try {
+      t = JSON.parse(this.talentIds);
+    } catch (e) {
+      t = [];
+    }
+    if (!t.length) {
+      (errlog.record('pick.noIds', Error('talentIds=' + String(this.talentIds).slice(0, 60))),
+        prompt.showToast({
+          message: '会话已过期',
+        }),
+        router.replace({
+          uri: 'pages/index',
+        }));
+      return;
+    }
+    let pm = Number(this.pickMax),
+      maxPick = pm >= 3 && pm <= 6 ? Math.floor(pm) : 3;
+    this.maxPick = maxPick;
+    let e = this.repo.talents(),
+      n = [];
+    for (let i = 0; i < t.length; i++) {
+      let id = t[i],
+        tt = e[id];
+      if (!tt) continue;
+      let gd = 'number' == typeof tt.grade ? tt.grade : 0;
+      n.push({
+        id: id,
+        name: tt.name,
+        description: tt.description,
+        grade: gd,
+        gradeName: l[gd] || '普通',
+      });
+    }
+    ((this.all = n), (this.total = n.length), (this.chosen = []), (this.chosenCount = 0), (this.winStart = 0), this.refresh());
+  },
+  // 虚拟窗口：只渲染可视范围内的 7 张卡，上下用占位撑出总高（20-30 张全量渲染会明显卡顿）
+  refresh() {
+    let src = this.all || [],
+      e = this.chosen || [],
+      rowH = this.rowH || 89,
+      total = src.length,
+      size = total < 7 ? total : 7,
+      start = this.winStart || 0;
+    if (start > total - size) start = total - size;
+    if (start < 0) start = 0;
+    this.winStart = start;
+    let n = [];
+    for (let i = start; i < start + size; i++) {
+      let o = src[i],
+        c = e.indexOf(o.id) >= 0;
+      n.push({
+        id: o.id,
+        name: o.name,
+        desc: o.description,
+        tag: c ? '已选' : o.gradeName,
+        cls: c ? 'card gp' : 'card g' + o.grade,
+      });
+    }
+    ((this.items = n), (this.padTop = start * rowH), (this.padBottom = (total - start - size) * rowH));
+  },
+  onScroll(t) {
+    let y = ((t && ('number' == typeof t.scrollY ? t.scrollY : t.scrollTop)) || 0);
+    if (y < 0) y = 0;
+    let start = Math.floor(y / (this.rowH || 89));
+    if (start === this.winStart) return;
+    let total = (this.all || []).length,
+      size = total < 7 ? total : 7;
+    if (start > total - size) start = total - size;
+    if (start < 0) start = 0;
+    if (start === this.winStart) return;
+    (this.winStart = start), this.refresh();
+  },
+  scrollTop() {
+    try {
+      this.$element('tlist').scrollTo({ top: 0, behavior: 'instant' });
+    } catch (e) {}
+  },
+  onTapItem(t) {
+    let e = this.all[this.winStart + t];
+    if (!e) return;
+    let n = this.chosen.slice(),
+      i = n.indexOf(e.id);
+    if (i >= 0) n.splice(i, 1);
+    else {
+      if (n.length >= this.maxPick)
+        return void prompt.showToast({
+          message: '最多选 ' + this.maxPick + ' 个',
+        });
+      n.push(e.id);
+    }
+    ((this.chosen = n), (this.chosenCount = n.length), this.refresh(), prefs.vibrate('short'));
+  },
+  onClear() {
+    if (!this.chosen.length) return;
+    ((this.chosen = []), (this.chosenCount = 0), this.refresh(), prefs.vibrate('short'));
+  },
+  onNext() {
+    if (this.maxPick !== this.chosen.length)
+      return void prompt.showToast({
+        message: '请选择 ' + this.maxPick + ' 个天赋',
+      });
+    let t = game.applyPick(this.repo, this.chosen);
+    router.replace({
+      uri: 'pages/alloc',
+      params: {
+        chosen: JSON.stringify(t.talents),
+        extraPoints: String(t.additionalPoints.points),
+      },
+    });
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 26px;
+  padding-bottom: 24px;
+}
+
+.bar {
+  width: 364px;
+  height: 28px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.barTitle {
+  font-size: 19px;
+  color: #ededf0;
+}
+
+.barCount {
+  font-size: 19px;
+  color: #22c55e;
+  font-weight: bold;
+}
+
+.talentList {
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+}
+
+.li {
+  width: 364px;
+  height: 89px;
+  flex-direction: column;
+}
+
+.vpad {
+  width: 364px;
+  flex-shrink: 0;
+}
+
+.card {
+  width: 364px;
+  height: 84px;
+  border-radius: 12px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  flex-direction: column;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 5px;
+  padding-bottom: 4px;
+  margin-bottom: 5px;
+}
+
+.g0 {
+  background-color: #34343e;
+  border-top-color: #55555f;
+  border-right-color: #55555f;
+  border-bottom-color: #55555f;
+  border-left-color: #55555f;
+}
+
+.g1 {
+  background-color: #16305c;
+  border-top-color: #3d7eff;
+  border-right-color: #3d7eff;
+  border-bottom-color: #3d7eff;
+  border-left-color: #3d7eff;
+}
+
+.g2 {
+  background-color: #3d1a66;
+  border-top-color: #a855f7;
+  border-right-color: #a855f7;
+  border-bottom-color: #a855f7;
+  border-left-color: #a855f7;
+}
+
+.g3 {
+  background-color: #663d0a;
+  border-top-color: #f59e0b;
+  border-right-color: #f59e0b;
+  border-bottom-color: #f59e0b;
+  border-left-color: #f59e0b;
+}
+
+.g4 {
+  background-color: #5c1020;
+  border-top-color: #ef4444;
+  border-right-color: #ef4444;
+  border-bottom-color: #ef4444;
+  border-left-color: #ef4444;
+}
+
+.gp {
+  background-color: #14532d;
+  border-top-color: #22c55e;
+  border-right-color: #22c55e;
+  border-bottom-color: #22c55e;
+  border-left-color: #22c55e;
+}
+
+.cardHead {
+  width: 336px;
+  height: 26px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.talentName {
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.gradeTag {
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.talentDesc {
+  width: 336px;
+  height: 44px;
+  font-size: 17px;
+  color: #ededf0;
+  lines: 2;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.foot {
+  width: 364px;
+  height: 54px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.btnSub {
+  width: 118px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: #2a2a33;
+  align-items: center;
+  justify-content: center;
+}
+
+.btnSubText {
+  font-size: 21px;
+  color: #d8d8e0;
+}
+
+.btnMain {
+  width: 238px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: #3d7eff;
+  align-items: center;
+  justify-content: center;
+}
+
+.btnMainText {
+  font-size: 22px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+/* 宽矩形手环 9 Pro / 10 Pro：铺满剩余高度，行高与 layout.listRow('tall') 保持一致 */
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .page { padding-top: 30px; padding-bottom: 26px; }
+  .bar { width: 100%; height: 38px; margin-bottom: 8px; }
+  .barTitle, .barCount { font-size: 23px; }
+  .talentList { width: 100%; flex: 1; }
+  .li { width: 100%; height: 96px; }
+  .vpad { width: 100%; }
+  .card { width: 100%; height: 90px; margin-bottom: 6px; padding: 6px 14px; }
+  .cardHead { width: 100%; height: 30px; }
+  .talentName { font-size: 25px; }
+  .gradeTag { font-size: 18px; }
+  .talentDesc { width: 100%; height: 42px; font-size: 20px; line-height: 21px; }
+  .foot { width: 100%; height: 66px; }
+  .btnSub { width: 128px; height: 58px; border-radius: 29px; }
+  .btnSubText { font-size: 23px; }
+  .btnMain { width: 224px; height: 58px; border-radius: 29px; }
+  .btnMainText { font-size: 24px; }
+}
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .bar { width: 100%; height: 54px; margin-bottom: 10px; }
+  .barTitle, .barCount { font-size: 28px; }
+  .talentList { width: 100%; flex: 1; }
+  .li { width: 100%; height: 120px; }
+  .vpad { width: 100%; }
+  .card { width: 100%; height: 112px; margin-bottom: 8px; padding: 8px 16px; border-radius: 16px; }
+  .cardHead { width: 100%; height: 40px; }
+  .talentName { font-size: 31px; }
+  .gradeTag { font-size: 22px; }
+  .talentDesc { width: 100%; height: 50px; font-size: 25px; line-height: 25px; margin-top: 2px; }
+  .foot { width: 100%; height: 88px; }
+  .btnSub { width: 132px; height: 80px; border-radius: 40px; }
+  .btnSubText { font-size: 29px; }
+  .btnMain { width: 222px; height: 80px; border-radius: 40px; }
+  .btnMainText { font-size: 30px; }
+}
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .bar { width: 100%; height: 30px; margin-bottom: 4px; }
+  .barTitle, .barCount { font-size: 16px; }
+  .talentList { width: 100%; flex: 1; }
+  .li { width: 100%; height: 58px; }
+  .vpad { width: 100%; }
+  .card { width: 100%; height: 54px; margin-bottom: 4px; padding: 2px 8px; border-radius: 8px; }
+  .cardHead { width: 100%; height: 20px; }
+  .talentName { font-size: 15px; }
+  .gradeTag { font-size: 11px; }
+  .talentDesc { width: 100%; height: 24px; font-size: 12px; line-height: 12px; margin-top: 0; }
+  .foot { width: 100%; height: 44px; }
+  .btnSub { width: 92px; height: 40px; border-radius: 20px; }
+  .btnSubText { font-size: 15px; }
+  .btnMain { width: 198px; height: 40px; border-radius: 20px; }
+  .btnMainText { font-size: 16px; }
+}
+
+</style>

@@ -1,0 +1,207 @@
+<template>
+  <div class="page">
+    <div class="head">
+      <image class="appIcon" src="/common/images/icon.png"></image>
+      <text class="title">人生重开模拟器</text>
+      <text class="version">{{ '手表版 ' + version }}</text>
+    </div>
+    <div class="card">
+      <text class="cardTitle">制作人员</text>
+      <text class="cardText">糊涂亿百年</text>
+    </div>
+    <div class="card">
+      <text class="cardTitle">开源项目许可</text>
+      <text class="cardText">原作 人生重开模拟器（MIT License）</text>
+      <text class="cardLink">github.com/VickScarlet/remake</text>
+    </div>
+    <div class="backBtn" @click="onBack">
+      <text class="backText">返回</text>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+
+require('../../common/scripts/repo');
+
+export default {
+  private: {
+    version: 'Beta_1.9.30',
+  },
+  onInit() {
+    try {
+      let e = getApp();
+      e &&
+        e.$def &&
+        e.$def.manifest &&
+        e.$def.manifest.versionName &&
+        (this.version = e.$def.manifest.versionName);
+    } catch (e) {}
+  },
+  onBack() {
+    router.back();
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.head {
+  width: 364px;
+  height: 148px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.appIcon {
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  margin-bottom: 10px;
+}
+
+.title {
+  font-size: 26px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.version {
+  font-size: 17px;
+  color: #7a7a88;
+  margin-top: 4px;
+}
+
+.card {
+  width: 364px;
+  background-color: #1a1a22;
+  border-radius: 14px;
+  flex-direction: column;
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+.cardTitle {
+  font-size: 18px;
+  color: #3d7eff;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.cardText {
+  width: 336px;
+  font-size: 16px;
+  color: #c8c8d4;
+}
+
+.cardLink {
+  width: 336px;
+  font-size: 16px;
+  color: #3d7eff;
+  margin-top: 4px;
+}
+
+.backBtn {
+  width: 364px;
+  height: 52px;
+  background-color: #3d7eff;
+  border-radius: 26px;
+  justify-content: center;
+  align-items: center;
+  margin-top: auto;
+}
+
+.backText {
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .head {
+    height: 190px;
+  }
+  
+  .appIcon {
+    width: 104px;
+    height: 104px;
+  }
+  
+  .title {
+    font-size: 30px;
+  }
+  
+  .version {
+    font-size: 21px;
+  }
+  
+  .card {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+  
+  .cardTitle {
+    font-size: 22px;
+  }
+  
+  .cardText {
+    font-size: 20px;
+  }
+  
+  .cardLink {
+    font-size: 19px;
+  }
+  
+  .backBtn {
+    height: 68px;
+  }
+  
+  .backText {
+    font-size: 25px;
+  }
+}
+
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .head { width: 100%; height: 186px; margin-bottom: 12px; }
+  .appIcon { width: 96px; height: 96px; border-radius: 24px; margin-bottom: 10px; }
+  .title { font-size: 34px; }
+  .version { font-size: 22px; margin-top: 4px; }
+  .card { width: 100%; border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; }
+  .cardTitle { font-size: 26px; margin-bottom: 4px; }
+  .cardText { width: 100%; font-size: 20px; }
+  .cardLink { width: 100%; font-size: 20px; margin-top: 4px; }
+  .backBtn { width: 100%; height: 84px; border-radius: 42px; }
+  .backText { font-size: 30px; }
+}
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .head { width: 100%; height: 84px; margin-bottom: 4px; }
+  .appIcon { width: 40px; height: 40px; border-radius: 10px; margin-bottom: 4px; }
+  .title { font-size: 18px; }
+  .version { font-size: 11px; margin-top: 1px; }
+  .card { width: 100%; border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; }
+  .cardTitle { font-size: 13px; margin-bottom: 2px; }
+  .cardText { width: 100%; font-size: 11px; }
+  .cardLink { width: 100%; font-size: 11px; margin-top: 2px; }
+  .backBtn { width: 100%; height: 40px; border-radius: 20px; }
+  .backText { font-size: 15px; }
+}
+
+</style>

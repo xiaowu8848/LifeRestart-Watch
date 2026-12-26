@@ -35,4 +35,10 @@ node test.cjs local-original/ages.txt
 
 ## 许可
 
-MIT License，详见 [LICENSE](LICENSE)。
+MIT License，详见 [LICENSE](LICENSE)。 
+
+## 改版分支
+
+- 分支 `feat/ab-beta-1.9.30`：新增 `beta-1.9.30/` 目录，为 AB 渠道 `dsh.ab.lr` Beta_1.9.30（versionCode 89）完整 Vela 工程源码。
+- 该改版一个包自适应小米手环 9/10/11、手环 9 Pro/10 Pro、小米 Watch S4/S5、REDMI Watch 5/6；包含冲突天赋共存、练气自然到死、一键7.8万、自动播放 3s/5s、1.24~1.41MB 运行内存优化等功能与测试说明。
+- 原有 v2.0.1 的 `src/`、`AB/src/` 源码保持不变，便于对比与后续合并。

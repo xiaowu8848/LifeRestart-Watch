@@ -1,0 +1,597 @@
+<template>
+  <div class="page">
+    <div class="countRow">
+      <text class="countLine">{{ '已选 ' + chosenCount + ' / ' + maxPick }}</text>
+      <div class="chipRow">
+        <div class="allChip {{ allSel ? 'allChipOn' : '' }}" @click="onSelectAll">
+          <text class="allChipText">{{ allSel ? '取消全选' : '全选' }}</text>
+        </div>
+        <div class="redChip {{ onlyRed ? 'redChipOn' : '' }}" @click="onToggleRed">
+          <text class="redChipText">{{ onlyRed ? '红色 ' + redCount : '只看红色' }}</text>
+        </div>
+      </div>
+    </div>
+    <scroll id="tlist" class="talentList" scroll-y="{{ true }}" onscroll="onScroll">
+      <div class="vpad" style="height: {{padTop}}px;"></div>
+      <div class="li" for="{{ items }}">
+        <div class="{{ $item.cls }}" @click="onTapItem($idx)">
+          <div class="cardHead">
+            <text class="talentName">{{ $item.name }}</text>
+            <text class="gradeTag">{{ $item.tag }}</text>
+          </div>
+          <text class="talentDesc">{{ $item.desc }}</text>
+        </div>
+      </div>
+      <div class="vpad" style="height: {{padBottom}}px;"></div>
+    </scroll>
+    <div class="foot">
+      <div class="btnGhost" @click="onClear">
+        <text class="btnGhostText">清空</text>
+      </div>
+      <div class="btnMain" @click="onNext">
+        <text class="btnMainText">下一步</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+const prompt = require('@system.prompt');
+const prefs = require('../../common/scripts/prefs');
+const resource = require('../../common/scripts/resource');
+const errlog = require('../../common/scripts/errlog');
+const achvcode = require('../../common/scripts/achvcode');
+const game = require('../../common/scripts/game');
+const layout = require('../../common/scripts/layout');
+
+require('../../common/scripts/repo');
+let l = ['普通', '稀有', '史诗', '传说', '红色'];
+
+export default {
+  private: {
+    all: [],
+    items: [],
+    total: 0,
+    chosenCount: 0,
+    maxPick: 199,
+    redCount: 0,
+    allSel: false,
+    onlyRed: false,
+    winStart: 0,
+    rowH: 64,
+    padTop: 0,
+    padBottom: 0,
+  },
+  onInit() {
+    (this._layout = layout.detect((p) => {
+      this.rowH = layout.listRow(p.mode, 'cheat');
+      if (this.all && this.all.length) this.refresh();
+    }),
+      (this.rowH = layout.listRow((this._layout && this._layout.mode) || 'rect', 'cheat')),
+      prefs.prepare(),
+      errlog.guard(
+        'cheat.onInit',
+        () => {
+          resource.loadAll(['talents'], (t, e) => {
+            if (!t) {
+              (errlog.record('cheat.loadData', Error(resource.describeError(e))),
+                prompt.showToast({
+                  message: '数据加载失败',
+                }),
+                router.replace({
+                  uri: 'pages/index',
+                }));
+              return;
+            }
+            errlog.guard(
+              'cheat.build',
+              () => {
+                ((this.repo = achvcode.createRepo(t)), this.build());
+              },
+              () => {
+                router.replace({
+                  uri: 'pages/index',
+                });
+              },
+            );
+          });
+        },
+        () => {
+          router.replace({
+            uri: 'pages/index',
+          });
+        },
+      ));
+  },
+  build() {
+    let t = this.repo.talents(),
+      e = Object.keys(t),
+      n = [];
+    for (let i = 0; i < e.length; i++) {
+      let o = t[e[i]];
+      if (!o) continue;
+      let gd = 'number' == typeof o.grade ? o.grade : 0;
+      n.push({
+        // 天赋 id 统一转成数字：red.js 里红天赋用数字 id 判断，字符串 id 会导致开挂模式选的红天赋不生效
+        id: Number(e[i]),
+        name: o.name,
+        description: o.description,
+        grade: gd,
+        gradeName: l[gd] || '普通',
+      });
+    }
+    n.sort(function (a, b) {
+      return b.grade - a.grade;
+    });
+    let reds = 0;
+    for (let i = 0; i < n.length; i++) if (4 === n[i].grade) reds++;
+    ((this.all = n),
+      (this.total = n.length),
+      (this.maxPick = n.length),
+      (this.redCount = reds),
+      (this.chosen = []),
+      (this.chosenCount = 0),
+      (this.view = null),
+      (this.winStart = 0),
+      this.refresh());
+  },
+  // 虚拟列表：真机 list-item 绑 198 张卡会卡死/空白，只渲染可视窗口内的 7 张（总高用上下占位撑出）
+  refresh() {
+    let src = this.view || this.all || [],
+      e = this.chosen || [],
+      rowH = this.rowH || 64,
+      total = src.length,
+      size = total < 7 ? total : 7,
+      start = this.winStart || 0;
+    if (start > total - size) start = total - size;
+    if (start < 0) start = 0;
+    this.winStart = start;
+    let n = [];
+    for (let i = start; i < start + size; i++) {
+      let o = src[i],
+        c = e.indexOf(o.id) >= 0;
+      n.push({
+        id: o.id,
+        name: o.name,
+        desc: o.description,
+        tag: c ? '已选' : o.gradeName,
+        cls: c ? 'card gp' : 'card g' + o.grade,
+      });
+    }
+    ((this.items = n),
+      (this.allSel = !!this.maxPick && e.length >= this.maxPick),
+      (this.padTop = start * rowH),
+      (this.padBottom = (total - start - size) * rowH));
+  },
+  onScroll(t) {
+    let y = t && ('number' == typeof t.scrollY ? t.scrollY : t.scrollTop) || 0;
+    if (y < 0) y = 0;
+    let start = Math.floor(y / (this.rowH || 64));
+    if (start === this.winStart) return;
+    let total = (this.view || this.all || []).length,
+      size = total < 7 ? total : 7;
+    if (start > total - size) start = total - size;
+    if (start < 0) start = 0;
+    if (start === this.winStart) return;
+    (this.winStart = start), this.refresh();
+  },
+  scrollTop() {
+    try {
+      this.$element('tlist').scrollTo({ top: 0, behavior: 'instant' });
+    } catch (e) {}
+  },
+  onToggleRed() {
+    ((this.onlyRed = !this.onlyRed), this.applyFilter(), prefs.vibrate('short'));
+  },
+  applyFilter() {
+    let t = this.all || [];
+    this.view = this.onlyRed
+      ? t.filter(function (e) {
+          return 4 === e.grade;
+        })
+      : t;
+    (this.winStart = 0), this.scrollTop(), this.refresh();
+  },
+  onTapItem(t) {
+    let src = this.view || this.all,
+      o = src[this.winStart + t];
+    if (!o) return;
+    let n = this.chosen.slice(),
+      i = n.indexOf(o.id);
+    if (i >= 0) n.splice(i, 1);
+    else {
+      if (n.length >= this.maxPick)
+        return void prompt.showToast({
+          message: '最多选 ' + this.maxPick + ' 个',
+        });
+      n.push(o.id);
+    }
+    ((this.chosen = n), (this.chosenCount = n.length), this.refresh(), prefs.vibrate('short'));
+  },
+  onSelectAll() {
+    let t = this.all || [],
+      n = [];
+    // 已经全选时再点一次就是取消全选
+    if (!(this.chosen && t.length && this.chosen.length >= t.length)) {
+      for (let i = 0; i < t.length; i++) n.push(t[i].id);
+    }
+    ((this.chosen = n), (this.chosenCount = n.length), this.refresh(), prefs.vibrate('short'));
+  },
+  onClear() {
+    if (!this.chosen.length) return;
+    ((this.chosen = []), (this.chosenCount = 0), this.refresh());
+  },
+  onNext() {
+    let t;
+    if (!this.chosen.length)
+      return void prompt.showToast({
+        message: '至少选 1 个天赋',
+      });
+    let e = game;
+    try {
+      t = e.applyPick(this.repo, this.chosen);
+    } catch (e) {
+      (errlog.record('cheat.applyPick', e),
+        (t = {
+          talents: this.chosen,
+          additionalPoints: {
+            points: 0,
+          },
+        }));
+    }
+    router.replace({
+      uri: 'pages/cheatalloc',
+      params: {
+        chosen: JSON.stringify(t.talents),
+      },
+    });
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.talentList {
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.li {
+  width: 364px;
+  height: 64px;
+  flex-direction: column;
+}
+
+.vpad {
+  width: 364px;
+  flex-shrink: 0;
+}
+
+.countRow {
+  width: 364px;
+  height: 32px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  margin-bottom: 2px;
+}
+
+.chipRow {
+  flex-direction: row;
+  align-items: center;
+}
+
+.allChip {
+  height: 26px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 13px;
+  background-color: #14261c;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  border-top-color: #2f6b45;
+  border-right-color: #2f6b45;
+  border-bottom-color: #2f6b45;
+  border-left-color: #2f6b45;
+  justify-content: center;
+  align-items: center;
+  margin-right: 8px;
+}
+
+.allChipOn {
+  background-color: #14532d;
+  border-top-color: #22c55e;
+  border-right-color: #22c55e;
+  border-bottom-color: #22c55e;
+  border-left-color: #22c55e;
+}
+
+.allChipText {
+  font-size: 16px;
+  color: #4ade80;
+  font-weight: bold;
+}
+
+.redChip {
+  height: 26px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 13px;
+  background-color: #2a1418;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  border-top-color: #7f2c35;
+  border-right-color: #7f2c35;
+  border-bottom-color: #7f2c35;
+  border-left-color: #7f2c35;
+  justify-content: center;
+  align-items: center;
+}
+
+.redChipOn {
+  background-color: #5c1020;
+  border-top-color: #ef4444;
+  border-right-color: #ef4444;
+  border-bottom-color: #ef4444;
+  border-left-color: #ef4444;
+}
+
+.redChipText {
+  font-size: 16px;
+  color: #f87171;
+  font-weight: bold;
+}
+
+.countLine {
+  font-size: 19px;
+  color: #22c55e;
+  font-weight: bold;
+}
+
+.card {
+  width: 364px;
+  height: 60px;
+  border-radius: 12px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  flex-direction: column;
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-top: 5px;
+  padding-bottom: 3px;
+  margin-bottom: 4px;
+}
+
+.g0 {
+  background-color: #34343e;
+  border-top-color: #55555f;
+  border-right-color: #55555f;
+  border-bottom-color: #55555f;
+  border-left-color: #55555f;
+}
+
+.g1 {
+  background-color: #16305c;
+  border-top-color: #3d7eff;
+  border-right-color: #3d7eff;
+  border-bottom-color: #3d7eff;
+  border-left-color: #3d7eff;
+}
+
+.g2 {
+  background-color: #3d1a66;
+  border-top-color: #a855f7;
+  border-right-color: #a855f7;
+  border-bottom-color: #a855f7;
+  border-left-color: #a855f7;
+}
+
+.g4 {
+  background-color: #5c1020;
+  border-top-color: #ef4444;
+  border-right-color: #ef4444;
+  border-bottom-color: #ef4444;
+  border-left-color: #ef4444;
+}
+
+.g3 {
+  background-color: #663d0a;
+  border-top-color: #f59e0b;
+  border-right-color: #f59e0b;
+  border-bottom-color: #f59e0b;
+  border-left-color: #f59e0b;
+}
+
+.gp {
+  background-color: #14532d;
+  border-top-color: #22c55e;
+  border-right-color: #22c55e;
+  border-bottom-color: #22c55e;
+  border-left-color: #22c55e;
+}
+
+.cardHead {
+  width: 332px;
+  height: 26px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.talentName {
+  font-size: 22px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.gradeTag {
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.talentDesc {
+  width: 332px;
+  height: 24px;
+  font-size: 19px;
+  color: #ededf0;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.foot {
+  width: 364px;
+  height: 58px;
+  flex-direction: row;
+  align-items: center;
+  margin-top: auto;
+}
+
+.btnGhost {
+  width: 120px;
+  height: 58px;
+  background-color: #2a2a34;
+  border-radius: 29px;
+  justify-content: center;
+  align-items: center;
+}
+
+.btnGhostText {
+  font-size: 22px;
+  color: #ededf0;
+  font-weight: bold;
+}
+
+.btnMain {
+  width: 234px;
+  height: 58px;
+  background-color: #3d7eff;
+  border-radius: 29px;
+  justify-content: center;
+  align-items: center;
+  margin-left: 10px;
+}
+
+.btnMainText {
+  font-size: 24px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+
+  
+  .card {
+    height: 72px;
+    margin-bottom: 2px;
+  }
+  
+  .cardHead {
+    height: 31px;
+  }
+  
+  .talentName {
+    font-size: 24px;
+  }
+  
+  .talentDesc {
+    height: 28px;
+    font-size: 21px;
+  }
+  
+  .gradeTag {
+    font-size: 19px;
+  }
+  
+  .foot {
+    height: 66px;
+  }
+  
+  .btnGhost {
+    height: 66px;
+  }
+  
+  .btnMain {
+    height: 66px;
+  }
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .page { padding-top: 26px; padding-bottom: 24px; }
+  .countRow { width: 100%; height: 40px; margin-top: 2px; margin-bottom: 4px; }
+  .allChip, .redChip { height: 34px; border-radius: 17px; padding-left: 14px; padding-right: 14px; }
+  .allChipText, .redChipText { font-size: 20px; }
+  .countLine { font-size: 23px; }
+  .talentList { width: 100%; flex: 1; }
+  .li { width: 100%; height: 74px; }
+  .vpad { width: 100%; }
+  .card { width: 100%; height: 72px; margin-bottom: 2px; }
+  .cardHead { width: 100%; height: 31px; }
+  .talentName { font-size: 24px; }
+  .talentDesc { width: 100%; height: 28px; font-size: 21px; }
+  .gradeTag { font-size: 19px; }
+  .foot { width: 100%; height: 66px; }
+  .btnGhost { height: 66px; }
+  .btnMain { height: 66px; }
+}
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .countRow { width: 100%; height: 50px; margin-top: 0; margin-bottom: 8px; }
+  .allChip, .redChip { height: 44px; border-radius: 22px; padding-left: 14px; padding-right: 14px; margin-right: 8px; }
+  .allChipText, .redChipText { font-size: 21px; }
+  .countLine { font-size: 24px; }
+  .talentList { width: 100%; flex: 1; margin-top: 0; }
+  .li { width: 100%; height: 90px; }
+  .vpad { width: 100%; }
+  .card { width: 100%; height: 84px; margin-bottom: 6px; padding: 5px 16px; border-radius: 16px; }
+  .cardHead { width: 100%; height: 40px; }
+  .talentName { font-size: 31px; }
+  .talentDesc { width: 100%; height: 32px; font-size: 26px; line-height: 30px; }
+  .gradeTag { font-size: 23px; }
+  .foot { width: 100%; height: 88px; }
+  .btnGhost { width: 132px; height: 80px; border-radius: 40px; }
+  .btnGhostText { font-size: 29px; }
+  .btnMain { width: 222px; height: 80px; border-radius: 40px; }
+  .btnMainText { font-size: 30px; }
+}
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .countRow { width: 100%; height: 26px; margin-top: 0; margin-bottom: 2px; }
+  .allChip, .redChip { height: 22px; border-radius: 11px; padding-left: 7px; padding-right: 7px; margin-right: 4px; }
+  .allChipText, .redChipText { font-size: 11px; }
+  .countLine { font-size: 13px; }
+  .talentList { width: 100%; flex: 1; margin-top: 0; }
+  .li { width: 100%; height: 46px; }
+  .vpad { width: 100%; }
+  .card { width: 100%; height: 42px; margin-bottom: 4px; padding: 2px 8px; border-radius: 8px; }
+  .cardHead { width: 100%; height: 19px; }
+  .talentName { font-size: 14px; }
+  .talentDesc { width: 100%; height: 15px; font-size: 12px; line-height: 14px; }
+  .gradeTag { font-size: 11px; }
+  .foot { width: 100%; height: 42px; }
+  .btnGhost { width: 92px; height: 40px; border-radius: 20px; }
+  .btnGhostText { font-size: 14px; }
+  .btnMain { width: 196px; height: 40px; border-radius: 20px; }
+  .btnMainText { font-size: 15px; }
+}
+
+</style>

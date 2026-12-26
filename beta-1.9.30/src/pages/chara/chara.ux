@@ -1,0 +1,848 @@
+<template>
+  <div class="page">
+    <div class="bar">
+      <text class="barTitle">选择角色</text>
+      <text class="barCount">{{ '已集 ' + drewCount + ' / 100' }}</text>
+    </div>
+    <div if="{{showUnique && !uniqueReady}}" class="uniCard" @click="onGenUnique">
+      <text class="uniName">独一无二的我</text>
+      <text class="uniHint">点此生成（随机属性 + 随机天赋）</text>
+    </div>
+    <div if="{{showUnique && uniqueReady && uniquePicked}}" class="uniCardPicked">
+      <div class="cardBody">
+        <div class="charaHead">
+          <text class="charaName">独一无二的我</text>
+          <text class="charaMark">已选</text>
+        </div>
+        <text class="charaProps">{{ uniquePropsText }}</text>
+        <text class="charaTalents">{{ uniqueTalentsText }}</text>
+      </div>
+      <div class="sideBtns">
+        <div class="sideBtn" @click="onUnpickUnique">
+          <text class="sideBtnText">取消</text>
+        </div>
+        <div class="sideBtn2" @click="onDetailUnique">
+          <text class="sideBtnText">详情</text>
+        </div>
+      </div>
+    </div>
+    <div if="{{showUnique && uniqueReady && !uniquePicked}}" class="uniCard" @click="onPickUnique">
+      <div class="charaHead">
+        <text class="charaName">独一无二的我</text>
+      </div>
+      <text class="charaProps">{{ uniquePropsText }}</text>
+      <text class="charaTalents">{{ uniqueTalentsText }}</text>
+    </div>
+    <div if="{{has0 && picked0}}" class="cardPicked">
+      <div class="cardBody">
+        <div class="charaHead hp">
+          <text class="charaName">{{ name0 }}</text>
+          <text class="charaMark">已选</text>
+        </div>
+        <text class="charaProps cp">{{ props0 }}</text>
+        <text class="charaTalents tp">{{ talents0 }}</text>
+      </div>
+      <div class="sideBtns">
+        <div class="sideBtn" @click="onUnpick0">
+          <text class="sideBtnText">取消</text>
+        </div>
+        <div class="sideBtn2" @click="onDetail0">
+          <text class="sideBtnText">详情</text>
+        </div>
+      </div>
+    </div>
+    <div if="{{has0 && !picked0}}" class="card c1" @click="onTap0">
+      <div class="charaHead">
+        <text class="charaName">{{ name0 }}</text>
+      </div>
+      <text class="charaProps">{{ props0 }}</text>
+      <text class="charaTalents">{{ talents0 }}</text>
+    </div>
+    <div if="{{has1 && picked1}}" class="cardPicked">
+      <div class="cardBody">
+        <div class="charaHead hp">
+          <text class="charaName">{{ name1 }}</text>
+          <text class="charaMark">已选</text>
+        </div>
+        <text class="charaProps cp">{{ props1 }}</text>
+        <text class="charaTalents tp">{{ talents1 }}</text>
+      </div>
+      <div class="sideBtns">
+        <div class="sideBtn" @click="onUnpick1">
+          <text class="sideBtnText">取消</text>
+        </div>
+        <div class="sideBtn2" @click="onDetail1">
+          <text class="sideBtnText">详情</text>
+        </div>
+      </div>
+    </div>
+    <div if="{{has1 && !picked1}}" class="card c1" @click="onTap1">
+      <div class="charaHead">
+        <text class="charaName">{{ name1 }}</text>
+      </div>
+      <text class="charaProps">{{ props1 }}</text>
+      <text class="charaTalents">{{ talents1 }}</text>
+    </div>
+    <div if="{{has2 && picked2}}" class="cardPicked">
+      <div class="cardBody">
+        <div class="charaHead hp">
+          <text class="charaName">{{ name2 }}</text>
+          <text class="charaMark">已选</text>
+        </div>
+        <text class="charaProps cp">{{ props2 }}</text>
+        <text class="charaTalents tp">{{ talents2 }}</text>
+      </div>
+      <div class="sideBtns">
+        <div class="sideBtn" @click="onUnpick2">
+          <text class="sideBtnText">取消</text>
+        </div>
+        <div class="sideBtn2" @click="onDetail2">
+          <text class="sideBtnText">详情</text>
+        </div>
+      </div>
+    </div>
+    <div if="{{has2 && !picked2}}" class="card c1" @click="onTap2">
+      <div class="charaHead">
+        <text class="charaName">{{ name2 }}</text>
+      </div>
+      <text class="charaProps">{{ props2 }}</text>
+      <text class="charaTalents">{{ talents2 }}</text>
+    </div>
+    <div class="foot">
+      <div if="{{!loading}}" class="btnGhost" @click="onReroll">
+        <text class="btnGhostText">都不是</text>
+      </div>
+      <div if="{{loading}}" class="btnGhostOff">
+        <text class="btnGhostText">都不是</text>
+      </div>
+      <div if="{{canStart}}" class="btnMain" @click="onStart">
+        <text class="btnMainText">开始新人生</text>
+      </div>
+      <div if="{{!canStart}}" class="btnMainOff">
+        <text class="btnMainText">开始新人生</text>
+      </div>
+    </div>
+    <div if="{{loading}}" class="mask">
+      <text class="maskText">{{ loadText }}</text>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+const prompt = require('@system.prompt');
+const prefs = require('../../common/scripts/prefs');
+const resource = require('../../common/scripts/resource');
+const errlog = require('../../common/scripts/errlog');
+const achvcode = require('../../common/scripts/achvcode');
+const game = require('../../common/scripts/game');
+const repo1 = require('../../common/scripts/repo');
+
+function c(t) {
+  return t
+    ? '颜 ' + (t.CHR || 0) + '  智 ' + (t.INT || 0) + '  体 ' + (t.STR || 0) + '  家 ' + (t.MNY || 0)
+    : '';
+}
+
+export default {
+  private: {
+    has0: false,
+    name0: '',
+    props0: '',
+    talents0: '',
+    picked0: false,
+    has1: false,
+    name1: '',
+    props1: '',
+    talents1: '',
+    picked1: false,
+    has2: false,
+    name2: '',
+    props2: '',
+    talents2: '',
+    picked2: false,
+    showUnique: false,
+    uniqueReady: false,
+    uniquePicked: false,
+    uniquePropsText: '',
+    uniqueTalentsText: '',
+    drewCount: 0,
+    canStart: false,
+    loading: false,
+    loadText: '正在抽取…',
+  },
+  onInit() {
+    (prefs.prepare(),
+      (this._unique = null),
+      (this._chosenId = null),
+      (this._tms = null),
+      (this.loading = true),
+      (this.loadText = '正在加载…'),
+      errlog.guard(
+        'chara.onInit',
+        () => {
+          resource.loadAll(['talents', 'characters'], (t, e) => {
+            if (!t) {
+              (errlog.record('chara.loadData', Error(resource.describeError(e))),
+                prompt.showToast({
+                  message: '数据加载失败',
+                }),
+                router.replace({
+                  uri: 'pages/index',
+                }));
+              return;
+            }
+            errlog.guard(
+              'chara.build',
+              () => {
+                ((this.repo = achvcode.createRepo(t)), (this.loading = false), this.reroll());
+              },
+              () => {
+                router.replace({
+                  uri: 'pages/index',
+                });
+              },
+            );
+          });
+        },
+        () => {
+          router.replace({
+            uri: 'pages/index',
+          });
+        },
+      ));
+  },
+  reroll() {
+    let t = game.pullChara(this.repo, this._tms);
+    ((this._tms = t.times),
+      (this._list = t.characters),
+      (this._chosenId = null),
+      (this.uniquePicked = false));
+    let e = this.repo.characters(),
+      n = this.repo.talents();
+    for (let t = 0; t < 3; t++) {
+      let router = this._list[t],
+        prompt = router ? e[router] : null,
+        prefs = ['has0', 'has1', 'has2'][t],
+        resource = ['name0', 'name1', 'name2'][t],
+        errlog = ['props0', 'props1', 'props2'][t],
+        _ = ['talents0', 'talents1', 'talents2'][t],
+        l = ['picked0', 'picked1', 'picked2'][t];
+      ((this[prefs] = !!prompt),
+        (this[resource] = prompt ? prompt.n : ''),
+        (this[errlog] = prompt ? c(prompt.p) : ''));
+      let u = '';
+      if (prompt && prompt.t) {
+        let t = [],
+          red = [];
+        for (let e = 0; e < prompt.t.length; e++) {
+          let router = n[prompt.t[e]];
+          if (!router) continue;
+          4 === router.grade ? red.push('红·' + router.name) : t.push(router.name);
+        }
+        let list = red.concat(t);
+        u = list.slice(0, 5).join('、') + (list.length > 5 ? '…' : '');
+      }
+      ((this[_] = u), (this[l] = false));
+    }
+    ((this.drewCount = Object.keys(this._tms.drawns || {}).length),
+      (this.showUnique = this._tms.times >= 30),
+      this.refresh(),
+      prefs.vibrate('short'));
+  },
+  onGenUnique() {
+    let t = game;
+    ((this._unique = t.uniqueGenerate(this.repo)), (this.uniqueReady = true));
+    let e = this.repo.talents();
+    this.uniquePropsText = c(this._unique.property);
+    let n = [];
+    for (let t = 0; t < this._unique.talent.length; t++) {
+      let router = e[this._unique.talent[t]];
+      n.push(router ? (4 === router.grade ? '红·' : '') + router.name : String(this._unique.talent[t]));
+    }
+    ((this.uniqueTalentsText = n.join('、')),
+      (this._chosenId = null),
+      (this.uniquePicked = true),
+      this.refresh(),
+      prefs.vibrate('short'));
+  },
+  onPickUnique() {
+    ((this._chosenId = null),
+      (this.uniquePicked = !this.uniquePicked),
+      this.refresh(),
+      prefs.vibrate('short'));
+  },
+  idAt(t) {
+    return this._list ? this._list[t] : null;
+  },
+  tapAt(t) {
+    let e = this.idAt(t);
+    e &&
+      ((this._chosenId = this._chosenId === e ? null : e),
+      (this.uniquePicked = false),
+      this.refresh(),
+      prefs.vibrate('short'));
+  },
+  onTap0() {
+    this.tapAt(0);
+  },
+  onTap1() {
+    this.tapAt(1);
+  },
+  onTap2() {
+    this.tapAt(2);
+  },
+  unpickAt(t) {
+    let e = this.idAt(t);
+    e && this._chosenId === e && ((this._chosenId = null), this.refresh(), prefs.vibrate('short'));
+  },
+  onUnpick0() {
+    this.unpickAt(0);
+  },
+  onUnpick1() {
+    this.unpickAt(1);
+  },
+  onUnpick2() {
+    this.unpickAt(2);
+  },
+  onUnpickUnique() {
+    this.uniquePicked && ((this.uniquePicked = false), this.refresh(), prefs.vibrate('short'));
+  },
+  detailAt(t) {
+    let e = this.idAt(t);
+    e &&
+      router.push({
+        uri: 'pages/charadetail',
+        params: {
+          charaId: String(e),
+        },
+      });
+  },
+  onDetail0() {
+    this.detailAt(0);
+  },
+  onDetail1() {
+    this.detailAt(1);
+  },
+  onDetail2() {
+    this.detailAt(2);
+  },
+  onDetailUnique() {
+    repo1.saveRun(
+      {
+        unique: this._unique,
+        chara: true,
+        records: [],
+      },
+      () => {
+        router.push({
+          uri: 'pages/charadetail',
+          params: {
+            charaId: 'unique',
+          },
+        });
+      },
+    );
+  },
+  refresh() {
+    let t = this._list || [];
+    ((this.picked0 = (t[0] && this._chosenId === t[0]) || false),
+      (this.picked1 = (t[1] && this._chosenId === t[1]) || false),
+      (this.picked2 = (t[2] && this._chosenId === t[2]) || false),
+      (this.canStart = !!this._chosenId || (this.uniquePicked && this.uniqueReady)));
+  },
+  onReroll() {
+    this.loading || this.reroll();
+  },
+  onStart() {
+    let t;
+    if (!this.canStart)
+      return void prompt.showToast({
+        message: '请先选择角色',
+      });
+    let e = game;
+    if (
+      !(t =
+        this.uniquePicked && this.uniqueReady
+          ? e.startUnique(this.repo, this._unique)
+          : e.startChara(this.repo, this._chosenId))
+    )
+      return void prompt.showToast({
+        message: '角色数据异常',
+      });
+    let n = e.applyPick(this.repo, t.talents);
+    router.replace({
+      uri: 'pages/alloc',
+      params: {
+        chosen: JSON.stringify(n.talents),
+        extraPoints: String(n.additionalPoints.points),
+        baseAlloc: JSON.stringify(t.alloc),
+        charaMode: '1',
+        charaName: t.name || '',
+      },
+    });
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  position: relative;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+.bar {
+  width: 364px;
+  height: 30px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.barTitle {
+  font-size: 22px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.barCount {
+  font-size: 18px;
+  color: #f59e0b;
+}
+
+.card {
+  width: 364px;
+  height: 80px;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  flex-direction: column;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  margin-bottom: 6px;
+}
+
+.cardPicked {
+  width: 364px;
+  height: 84px;
+  background-color: #14532d;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-top-color: #22c55e;
+  border-right-color: #22c55e;
+  border-bottom-color: #22c55e;
+  border-left-color: #22c55e;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 12px;
+  padding-right: 8px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  margin-bottom: 6px;
+}
+
+.cardBody {
+  width: 186px;
+  flex-direction: column;
+}
+
+.sideBtns {
+  width: 152px;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.sideBtn {
+  width: 72px;
+  height: 42px;
+  background-color: #2a2a34;
+  border-radius: 21px;
+  justify-content: center;
+  align-items: center;
+  margin-right: 8px;
+}
+
+.sideBtn2 {
+  width: 72px;
+  height: 42px;
+  background-color: #3d7eff;
+  border-radius: 21px;
+  justify-content: center;
+  align-items: center;
+}
+
+.sideBtnText {
+  font-size: 19px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.c1 {
+  background-color: #221a0e;
+  border-top-color: #f59e0b;
+  border-right-color: #f59e0b;
+  border-bottom-color: #f59e0b;
+  border-left-color: #f59e0b;
+}
+
+.charaHead {
+  width: 336px;
+  height: 25px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.charaName {
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.charaMark {
+  font-size: 16px;
+  color: #22c55e;
+}
+
+.charaProps {
+  width: 336px;
+  height: 18px;
+  font-size: 14px;
+  color: #ededf0;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.charaTalents {
+  width: 336px;
+  height: 32px;
+  line-height: 15px;
+  font-size: 13px;
+  color: #a0a0ae;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.uniCard {
+  width: 364px;
+  height: 78px;
+  background-color: #2a1f3d;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-top-color: #a855f7;
+  border-right-color: #a855f7;
+  border-bottom-color: #a855f7;
+  border-left-color: #a855f7;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.uniCardPicked {
+  width: 364px;
+  height: 84px;
+  background-color: #3d1a66;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-top-color: #22c55e;
+  border-right-color: #22c55e;
+  border-bottom-color: #22c55e;
+  border-left-color: #22c55e;
+  flex-direction: row;
+  padding-left: 12px;
+  padding-right: 8px;
+  padding-top: 7px;
+  padding-bottom: 5px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.uniName {
+  font-size: 23px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.uniHint {
+  font-size: 16px;
+  color: #d8c4f5;
+  margin-top: 4px;
+}
+
+.foot {
+  width: 364px;
+  height: 50px;
+  flex-direction: row;
+  align-items: center;
+  margin-top: auto;
+}
+
+.btnGhost {
+  width: 120px;
+  height: 50px;
+  background-color: #2a2a34;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+}
+
+.btnGhostOff {
+  width: 120px;
+  height: 50px;
+  background-color: #1a1a22;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+}
+
+.btnGhostText {
+  font-size: 19px;
+  color: #ededf0;
+  font-weight: bold;
+}
+
+.btnMain {
+  width: 234px;
+  height: 50px;
+  background-color: #3d7eff;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+  margin-left: 10px;
+}
+
+.btnMainOff {
+  width: 234px;
+  height: 50px;
+  background-color: #24242c;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+  margin-left: 10px;
+}
+
+.btnMainText {
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #0e0e12;
+  justify-content: center;
+  align-items: center;
+}
+
+.maskText {
+  font-size: 24px;
+  color: #3d7eff;
+  font-weight: bold;
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .bar {
+    height: 44px;
+  }
+  
+  .barCount {
+    font-size: 21px;
+  }
+  
+  .card {
+    height: 94px;
+  }
+  
+  .uniCard {
+    height: 94px;
+  }
+  
+  .cardPicked {
+    height: 102px;
+  }
+  
+  .uniCardPicked {
+    height: 102px;
+  }
+  
+  .sideBtn {
+    height: 56px;
+  }
+  
+  .sideBtn2 {
+    height: 56px;
+  }
+  
+  .sideBtnText {
+    font-size: 22px;
+  }
+  
+  .charaHead {
+    height: 30px;
+    width: 100%;
+  }
+  
+  .charaProps {
+    width: 100%;
+    height: 26px;
+    font-size: 19px;
+    lines: 1;
+    text-overflow: ellipsis;
+  }
+  
+  .charaTalents {
+    width: 100%;
+    height: 26px;
+    font-size: 19px;
+    lines: 1;
+    text-overflow: ellipsis;
+  }
+  
+  .charaMark {
+    font-size: 19px;
+  }
+  
+  .uniHint {
+    font-size: 19px;
+  }
+  
+  .foot {
+    height: 64px;
+  }
+  
+  .btnMain {
+    height: 64px;
+  }
+  
+  .btnMainOff {
+    height: 64px;
+  }
+  
+  .btnGhost {
+    height: 64px;
+  }
+  
+  .btnGhostOff {
+    height: 64px;
+  }
+  
+  .mask {
+    height: 100%;
+  }
+}
+
+.hp {
+  width: 178px;
+}
+
+.cp {
+  width: 186px;
+  height: 18px;
+  font-size: 15px;
+}
+
+.tp {
+  width: 186px;
+  height: 38px;
+  font-size: 14px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+}
+
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .bar { width: 100%; height: 42px; margin-bottom: 6px; }
+  .barTitle { font-size: 30px; }
+  .barCount { font-size: 25px; }
+  .uniCard { width: 100%; height: 94px; border-radius: 18px; margin-bottom: 8px; }
+  .uniCardPicked { width: 100%; height: 88px; border-radius: 18px; margin-bottom: 8px; padding: 6px 14px; }
+  .uniName { font-size: 31px; }
+  .uniHint { font-size: 22px; margin-top: 3px; }
+  .card { width: 100%; height: 100px; border-radius: 18px; padding: 4px 14px; margin-bottom: 8px; }
+  .cardPicked { width: 100%; height: 104px; border-radius: 18px; padding: 4px 12px 4px 14px; margin-bottom: 8px; }
+  .cardBody { width: 174px; }
+  .sideBtns { width: 162px; }
+  .sideBtn { width: 76px; height: 54px; border-radius: 27px; margin-right: 8px; }
+  .sideBtn2 { width: 76px; height: 54px; border-radius: 27px; }
+  .sideBtnText { font-size: 24px; }
+  .charaHead { width: 100%; height: 32px; }
+  .charaName { font-size: 27px; }
+  .charaMark { font-size: 20px; }
+  .charaProps { width: 100%; height: 26px; font-size: 21px; }
+  .charaTalents { width: 100%; height: 32px; line-height: 24px; font-size: 20px; }
+  .hp { width: 174px; }
+  .cp { width: 174px; height: 26px; font-size: 20px; }
+  .tp { width: 174px; height: 32px; font-size: 19px; line-height: 24px; }
+  .foot { width: 100%; height: 88px; }
+  .btnGhost, .btnGhostOff { width: 130px; height: 80px; border-radius: 40px; }
+  .btnGhostText { font-size: 27px; }
+  .btnMain, .btnMainOff { width: 224px; height: 80px; border-radius: 40px; margin-left: 10px; }
+  .btnMainText { font-size: 29px; }
+}
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .bar { width: 100%; height: 26px; margin-bottom: 3px; }
+  .barTitle { font-size: 17px; }
+  .barCount { font-size: 14px; }
+  .uniCard { width: 100%; height: 44px; border-radius: 9px; margin-bottom: 4px; }
+  .uniCardPicked { width: 100%; height: 44px; border-radius: 9px; margin-bottom: 4px; padding: 0 10px; }
+  .uniName { font-size: 17px; }
+  .uniHint { font-size: 11px; margin-top: 1px; }
+  .card { width: 100%; height: 49px; border-radius: 9px; padding: 1px 8px; margin-bottom: 4px; }
+  .cardPicked { width: 100%; height: 51px; border-radius: 9px; padding: 1px 6px 1px 8px; margin-bottom: 4px; }
+  .cardBody { width: 166px; }
+  .sideBtns { width: 106px; }
+  .sideBtn { width: 48px; height: 30px; border-radius: 15px; margin-right: 4px; }
+  .sideBtn2 { width: 48px; height: 30px; border-radius: 15px; }
+  .sideBtnText { font-size: 11px; }
+  .charaHead { width: 100%; height: 15px; }
+  .charaName { font-size: 12px; }
+  .charaMark { font-size: 10px; }
+  .charaProps { width: 100%; height: 14px; font-size: 10.5px; lines: 1; text-overflow: ellipsis; }
+  .charaTalents { width: 100%; height: 16px; line-height: 8px; font-size: 9px; lines: 2; text-overflow: ellipsis; }
+  .hp { width: 154px; }
+  .cp { width: 162px; height: 12px; font-size: 9.5px; }
+  .tp { width: 162px; height: 20px; font-size: 9px; line-height: 10px; }
+  .foot { width: 100%; height: 40px; }
+  .btnGhost, .btnGhostOff { width: 100px; height: 40px; border-radius: 20px; }
+  .btnGhostText { font-size: 14px; }
+  .btnMain, .btnMainOff { width: 194px; height: 40px; border-radius: 20px; margin-left: 6px; }
+  .btnMainText { font-size: 15px; }
+}
+
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .cardPicked { height: 106px; }
+  .uniCardPicked { height: 106px; }
+  .hp { width: 186px; height: 30px; }
+  .cp { width: 186px; height: 26px; font-size: 19px; lines: 1; text-overflow: ellipsis; }
+  .tp { width: 186px; height: 34px; font-size: 18px; line-height: 17px; lines: 2; text-overflow: ellipsis; }
+}
+</style>

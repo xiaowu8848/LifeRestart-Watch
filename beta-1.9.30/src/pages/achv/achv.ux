@@ -1,0 +1,753 @@
+<template>
+  <div class="page">
+    <div class="head">
+      <div class="backBtn" @click="onBack">
+        <text class="backText">返回</text>
+      </div>
+      <text class="headTitle">成就</text>
+      <div class="headRight"></div>
+    </div>
+    <div class="tabs">
+      <div if="{{0 === tab}}" class="tabOn" @click="onTab0">
+        <text class="tabTextOn">统计</text>
+      </div>
+      <div if="{{0 !== tab}}" class="tab" @click="onTab0">
+        <text class="tabText">统计</text>
+      </div>
+      <div if="{{1 === tab}}" class="tabOn" @click="onTab1">
+        <text class="tabTextOn">成就</text>
+      </div>
+      <div if="{{1 !== tab}}" class="tab" @click="onTab1">
+        <text class="tabText">成就</text>
+      </div>
+    </div>
+    <div if="{{0 === tab}}" class="stats">
+      <div if="{{0 === sg0}}" class="stRow st0 b0">
+        <text class="stLabel">{{ s0label }}</text>
+        <text class="stValue">{{ s0value }}</text>
+      </div>
+      <div if="{{1 === sg0}}" class="stRow st1 b1">
+        <text class="stLabel">{{ s0label }}</text>
+        <text class="stValue">{{ s0value }}</text>
+      </div>
+      <div if="{{2 === sg0}}" class="stRow st2 b2">
+        <text class="stLabel">{{ s0label }}</text>
+        <text class="stValue">{{ s0value }}</text>
+      </div>
+      <div if="{{3 === sg0}}" class="stRow st3 b3">
+        <text class="stLabel">{{ s0label }}</text>
+        <text class="stValue">{{ s0value }}</text>
+      </div>
+      <div if="{{0 === sg1}}" class="stRow st0 b0">
+        <text class="stLabel">{{ s1label }}</text>
+        <text class="stValue">{{ s1value }}</text>
+      </div>
+      <div if="{{1 === sg1}}" class="stRow st1 b1">
+        <text class="stLabel">{{ s1label }}</text>
+        <text class="stValue">{{ s1value }}</text>
+      </div>
+      <div if="{{2 === sg1}}" class="stRow st2 b2">
+        <text class="stLabel">{{ s1label }}</text>
+        <text class="stValue">{{ s1value }}</text>
+      </div>
+      <div if="{{3 === sg1}}" class="stRow st3 b3">
+        <text class="stLabel">{{ s1label }}</text>
+        <text class="stValue">{{ s1value }}</text>
+      </div>
+      <div if="{{0 === sg2}}" class="stRow st0 b0">
+        <text class="stLabel">{{ s2label }}</text>
+        <text class="stValue">{{ s2value }}</text>
+      </div>
+      <div if="{{1 === sg2}}" class="stRow st1 b1">
+        <text class="stLabel">{{ s2label }}</text>
+        <text class="stValue">{{ s2value }}</text>
+      </div>
+      <div if="{{2 === sg2}}" class="stRow st2 b2">
+        <text class="stLabel">{{ s2label }}</text>
+        <text class="stValue">{{ s2value }}</text>
+      </div>
+      <div if="{{3 === sg2}}" class="stRow st3 b3">
+        <text class="stLabel">{{ s2label }}</text>
+        <text class="stValue">{{ s2value }}</text>
+      </div>
+      <div if="{{0 === sg3}}" class="stRow st0 b0">
+        <text class="stLabel">{{ s3label }}</text>
+        <text class="stValue">{{ s3value }}</text>
+      </div>
+      <div if="{{1 === sg3}}" class="stRow st1 b1">
+        <text class="stLabel">{{ s3label }}</text>
+        <text class="stValue">{{ s3value }}</text>
+      </div>
+      <div if="{{2 === sg3}}" class="stRow st2 b2">
+        <text class="stLabel">{{ s3label }}</text>
+        <text class="stValue">{{ s3value }}</text>
+      </div>
+      <div if="{{3 === sg3}}" class="stRow st3 b3">
+        <text class="stLabel">{{ s3label }}</text>
+        <text class="stValue">{{ s3value }}</text>
+      </div>
+      <text class="tip">重开次数越多，抽到紫色天赋的概率越高；收集成就越多，抽到橙色的概率越高。</text>
+    </div>
+    <div if="{{1 === tab}}" class="listWrap">
+      <scroll id="alist" class="list" scroll-y="{{ true }}" onscroll="onScroll">
+        <div class="vpad" style="height: {{padTop}}px;"></div>
+        <div class="li" for="{{ items }}">
+          <div class="{{ $item.cls }}">
+            <div class="itemHead">
+              <text class="itemName">{{ $item.name }}</text>
+              <text class="{{ $item.lblCls }}">{{ $item.lbl }}</text>
+            </div>
+            <text class="itemDesc">{{ $item.desc }}</text>
+          </div>
+        </div>
+        <div class="vpad" style="height: {{padBottom}}px;"></div>
+      </scroll>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+const resource = require('../../common/scripts/resource');
+const repo1 = require('../../common/scripts/repo');
+const layout = require('../../common/scripts/layout');
+const errlog = require('../../common/scripts/errlog');
+const achvcode = require('../../common/scripts/achvcode');
+const grade5 = require('../../common/scripts/grade');
+
+let c = ['不变', '翻倍', '三倍', '四倍', '五倍', '六倍'];
+function l(_) {
+  return _ >= 60 ? 3 : _ >= 40 ? 2 : +(_ >= 20);
+}
+
+export default {
+  private: {
+    tab: 0,
+    pageIndex: 0,
+    pageCount: 1,
+    canPrev: false,
+    canNext: true,
+    s0label: '',
+    s0value: '',
+    sg0: 0,
+    s1label: '',
+    s1value: '',
+    sg1: 0,
+    s2label: '',
+    s2value: '',
+    sg2: 0,
+    s3label: '',
+    s3value: '',
+    sg3: 0,
+    h0: false,
+    name0: '',
+    desc0: '',
+    grade0: 0,
+    got0: false,
+    h1: false,
+    name1: '',
+    desc1: '',
+    grade1: 0,
+    got1: false,
+    h2: false,
+    name2: '',
+    desc2: '',
+    grade2: 0,
+    got2: false,
+    h3: false,
+    name3: '',
+    desc3: '',
+    grade3: 0,
+    got3: false,
+    h4: false,
+    name4: '',
+    desc4: '',
+    grade4: 0,
+    got4: false,
+    items: [],
+    winStart: 0,
+    rowH: 64,
+    padTop: 0,
+    padBottom: 0,
+  },
+  onInit() {
+    this._layout = layout.detect((p) => {
+      this.rowH = layout.listRow(p.mode, 'achv');
+      if (this.list && this.items && this.items.length) this.refreshAchv();
+    });
+    this.rowH = layout.listRow((this._layout && this._layout.mode) || 'rect', 'achv');
+    errlog.guard(
+      'achv.onInit',
+      () => {
+        resource.loadAll(['achievements', 'eventsidx', 'talents'], (_, t) => {
+          if (!_) {
+            (errlog.record('achv.loadData', Error(resource.describeError(t))),
+              router.replace({
+                uri: 'pages/index',
+              }));
+            return;
+          }
+          ((this.data = _),
+            (this.repo = achvcode.createRepo(_)),
+            repo1.loadProfile((_) => {
+              ((this.profile = _), this.buildStats(_), this.buildList(_));
+            }));
+        });
+      },
+      () => {
+        router.replace({
+          uri: 'pages/index',
+        });
+      },
+    );
+  },
+  buildStats(_) {
+    let t = grade5,
+      e = this.repo.talents(),
+      router = this.repo.achievements(),
+      resource = this.data ? this.data.eventsidx : null,
+      repo1 = resource && resource.count ? resource.count : 0,
+      errlog = Object.keys(e).length,
+      o = Object.keys(router).length,
+      u = (_.events || []).length,
+      m = (_.talents || []).length,
+      f = (_.achievements || []).length,
+      v = t.judge('times', _.times);
+    ((this.s0label = '已重开 ' + _.times + ' 次'),
+      (this.s0value = '抽到紫色概率' + (c[v] || '不变')),
+      (this.sg0 = t.judgeGrade('times', v)));
+    let d = t.judge('achievements', f);
+    ((this.s1label = '已收集成就 ' + f + ' / ' + o),
+      (this.s1value = '抽到橙色概率' + (c[d] || '不变')),
+      (this.sg1 = t.judgeGrade('achievements', d)));
+    let p = repo1 ? (u / repo1) * 100 : 0;
+    ((this.s2label = '事件收集率'),
+      (this.s2value = u + ' / ' + repo1 + '  ' + p.toFixed(2) + '%'),
+      (this.sg2 = l(p)));
+    let h = errlog ? (m / errlog) * 100 : 0;
+    ((this.s3label = '天赋收集率'),
+      (this.s3value = m + ' / ' + errlog + '  ' + h.toFixed(2) + '%'),
+      (this.sg3 = l(h)));
+  },
+  buildList(_) {
+    let t = this.repo.achievements(),
+      e = _.achievements || [],
+      router = {};
+    for (let _ = 0; _ < e.length; _++) router[e[_]] = _;
+    let resource = Object.keys(t).map(Number);
+    resource.sort(function (_, e) {
+      let resource = undefined !== router[_],
+        repo1 = undefined !== router[e];
+      if (resource && repo1) return router[e] - router[_];
+      if (resource) return -1;
+      if (repo1) return 1;
+      let errlog = !!t[_].hide;
+      return !!t[e].hide === errlog ? (t[e].grade || 0) - (t[_].grade || 0) : errlog ? 1 : -1;
+    });
+    let repo1 = [];
+    for (let _ = 0; _ < resource.length; _++) {
+      let e = t[resource[_]];
+      if (!e) continue;
+      let errlog = undefined !== router[e.id];
+      repo1.push({
+        name: e.hide && !errlog ? '???' : e.name,
+        desc: e.hide && !errlog ? '???' : e.description,
+        grade: 'number' == typeof e.grade ? e.grade : 0,
+        got: errlog,
+      });
+    }
+    ((this.list = repo1), (this.winStart = 0), this.refreshAchv());
+  },
+  // 虚拟列表：165 个成就整表绑到 list 上会卡死真机，只渲染可视窗口内的 7 个，
+  // 上下用占位 div 把滚动高度撑满（滑动与表冠都由 scroll 自己处理）
+  refreshAchv() {
+    let rowH = this.rowH || 64,
+      src = this.list || [],
+      total = src.length,
+      size = total < 7 ? total : 7,
+      start = this.winStart || 0;
+    if (start > total - size) start = total - size;
+    if (start < 0) start = 0;
+    this.winStart = start;
+    let n = [];
+    for (let i = start; i < start + size; i++) {
+      let o = src[i];
+      n.push({
+        name: o.name,
+        desc: o.desc,
+        cls: o.got ? 'item g' + o.grade + ' k' : 'item g' + o.grade + ' b' + o.grade,
+        lbl: o.got ? '✓ 已达成' : '未达成',
+        lblCls: o.got ? 'itemGot' : 'itemGrade',
+      });
+    }
+    ((this.items = n), (this.padTop = start * rowH), (this.padBottom = (total - start - size) * rowH));
+  },
+  onScroll(t) {
+    let y = t && ('number' == typeof t.scrollY ? t.scrollY : t.scrollTop) || 0;
+    if (y < 0) y = 0;
+    let start = Math.floor(y / (this.rowH || 64));
+    if (start === this.winStart) return;
+    let total = (this.list || []).length,
+      size = total < 7 ? total : 7;
+    if (start > total - size) start = total - size;
+    if (start < 0) start = 0;
+    if (start === this.winStart) return;
+    (this.winStart = start), this.refreshAchv();
+  },
+  onTab0() {
+    this.tab = 0;
+  },
+  onTab1() {
+    // 成就列表每次显示都是全新的 scroll（从顶部开始），窗口也要回到顶部
+    ((this.tab = 1), this.winStart !== 0 && ((this.winStart = 0), this.refreshAchv()));
+  },
+  onBack() {
+    router.back();
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.head {
+  width: 364px;
+  height: 46px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.backBtn {
+  width: 78px;
+  height: 44px;
+  background-color: #24242c;
+  border-radius: 22px;
+  justify-content: center;
+  align-items: center;
+}
+
+.backText {
+  font-size: 19px;
+  color: #ededf0;
+}
+
+.headTitle {
+  font-size: 26px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.headRight {
+  width: 78px;
+}
+
+.tabs {
+  width: 364px;
+  height: 48px;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.tabOn {
+  flex: 1;
+  height: 48px;
+  background-color: #3d7eff;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+  margin-right: 8px;
+}
+
+.tab {
+  flex: 1;
+  height: 48px;
+  background-color: #1e1e26;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+  margin-right: 8px;
+}
+
+.tabTextOn {
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.tabText {
+  font-size: 21px;
+  color: #9a9aa5;
+}
+
+.stats {
+  width: 364px;
+  flex: 1;
+  flex-direction: column;
+}
+
+.stRow {
+  width: 364px;
+  height: 62px;
+  border-radius: 14px;
+  border-left-width: 5px;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 16px;
+  padding-right: 16px;
+  margin-bottom: 8px;
+}
+
+.stLabel {
+  font-size: 19px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.stValue {
+  font-size: 16px;
+  color: #c8c8d4;
+  margin-top: 3px;
+}
+
+.tip {
+  width: 364px;
+  font-size: 15px;
+  color: #5a5a66;
+  margin-top: 4px;
+}
+
+.listWrap {
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+}
+
+.list {
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+}
+
+.li {
+  width: 364px;
+  height: 64px;
+  flex-direction: column;
+}
+
+.vpad {
+  width: 364px;
+  flex-shrink: 0;
+}
+
+.item {
+  width: 364px;
+  height: 58px;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  flex-direction: column;
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-top: 6px;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+
+.itemHead {
+  width: 332px;
+  height: 24px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.itemName {
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.itemGrade {
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.itemGot {
+  font-size: 15px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.itemDesc {
+  width: 332px;
+  height: 20px;
+  font-size: 16px;
+  color: #f0f0f5;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.g0 {
+  background-color: #6e7382;
+}
+
+.g1 {
+  background-color: #2f6fc0;
+}
+
+.g2 {
+  background-color: #8455c8;
+}
+
+.g3 {
+  background-color: #a86a10;
+}
+
+.st0 {
+  background-color: #1e1e26;
+}
+
+.st1 {
+  background-color: #14294c;
+}
+
+.st2 {
+  background-color: #321654;
+}
+
+.st3 {
+  background-color: #543209;
+}
+
+.b0 {
+  border-top-color: #4a4a56;
+  border-right-color: #4a4a56;
+  border-bottom-color: #4a4a56;
+  border-left-color: #4a4a56;
+}
+
+.b1 {
+  border-top-color: #3d7eff;
+  border-right-color: #3d7eff;
+  border-bottom-color: #3d7eff;
+  border-left-color: #3d7eff;
+}
+
+.b2 {
+  border-top-color: #a855f7;
+  border-right-color: #a855f7;
+  border-bottom-color: #a855f7;
+  border-left-color: #a855f7;
+}
+
+.b3 {
+  border-top-color: #f59e0b;
+  border-right-color: #f59e0b;
+  border-bottom-color: #f59e0b;
+  border-left-color: #f59e0b;
+}
+
+.k {
+  border-top-color: #22c55e;
+  border-right-color: #22c55e;
+  border-bottom-color: #22c55e;
+  border-left-color: #22c55e;
+}
+
+.nav {
+  width: 364px;
+  height: 58px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.navBtn2 {
+  width: 120px;
+  height: 52px;
+  background-color: #24242c;
+  border-radius: 26px;
+  justify-content: center;
+  align-items: center;
+}
+
+.navPlace {
+  width: 120px;
+  height: 52px;
+}
+
+.navText {
+  font-size: 20px;
+  color: #ededf0;
+  font-weight: bold;
+}
+
+.pageInfo {
+  font-size: 18px;
+  color: #7a7a88;
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .head {
+    height: 54px;
+  }
+  
+  .backBtn {
+    height: 54px;
+  }
+  
+  .backText {
+    font-size: 22px;
+  }
+  
+  .tabs {
+    height: 56px;
+  }
+  
+  .tabOn {
+    height: 56px;
+  }
+  
+  .tab {
+    height: 56px;
+  }
+  
+  .tabText {
+    font-size: 24px;
+  }
+  
+  .tabTextOn {
+    font-size: 24px;
+  }
+  
+  .stRow {
+    height: 78px;
+  }
+  
+  .stLabel {
+    font-size: 23px;
+  }
+  
+  .stValue {
+    font-size: 19px;
+  }
+  
+  .tip {
+    font-size: 19px;
+    color: #aaaaba;
+  }
+  
+  .item {
+    height: 66px;
+    margin-bottom: 4px;
+  }
+  
+  .itemHead {
+    height: 28px;
+  }
+  
+  .itemGrade {
+    font-size: 18px;
+  }
+  
+  .itemGot {
+    font-size: 18px;
+  }
+  
+  .itemDesc {
+    height: 24px;
+    font-size: 19px;
+  }
+  
+  .nav {
+    height: 58px;
+  }
+  
+  .navBtn2 {
+    height: 58px;
+  }
+  
+  .navPlace {
+    height: 58px;
+  }
+  
+  .pageInfo {
+    font-size: 21px;
+  }
+}
+
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .head { width: 100%; height: 52px; margin-bottom: 8px; }
+  .backBtn { width: 90px; height: 48px; border-radius: 24px; }
+  .backText { font-size: 24px; }
+  .headTitle { font-size: 34px; }
+  .headRight { width: 90px; }
+  .tabs { width: 100%; height: 64px; margin-bottom: 10px; }
+  .tabOn, .tab { height: 64px; border-radius: 32px; margin-right: 10px; }
+  .tabTextOn, .tabText { font-size: 29px; }
+  .stats { width: 100%; }
+  .stRow { width: 100%; height: 82px; border-radius: 16px; margin-bottom: 8px; padding-left: 18px; padding-right: 18px; }
+  .stLabel { font-size: 26px; }
+  .stValue { font-size: 21px; margin-top: 3px; }
+  .tip { width: 100%; font-size: 20px; margin-top: 4px; }
+  .listWrap { width: 100%; flex: 1; }
+  .list { width: 100%; flex: 1; }
+  .li { width: 100%; height: 104px; }
+  .vpad { width: 100%; }
+  .item { width: 100%; height: 96px; margin-bottom: 8px; padding: 8px 16px; border-radius: 16px; }
+  .itemHead { width: 100%; height: 44px; }
+  .itemName { font-size: 32px; }
+  .itemGrade, .itemGot { font-size: 23px; }
+  .itemDesc { width: 100%; height: 32px; font-size: 25px; line-height: 30px; }
+  .nav { width: 100%; height: 66px; margin-top: 4px; }
+  .navBtn2, .navPlace { width: 130px; height: 58px; border-radius: 29px; }
+  .navText { font-size: 26px; }
+  .pageInfo { font-size: 23px; }
+}
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .head { width: 100%; height: 30px; margin-bottom: 3px; }
+  .backBtn { width: 54px; height: 28px; border-radius: 14px; }
+  .backText { font-size: 12px; }
+  .headTitle { font-size: 18px; }
+  .headRight { width: 54px; }
+  .tabs { width: 100%; height: 34px; margin-bottom: 4px; }
+  .tabOn, .tab { height: 34px; border-radius: 17px; margin-right: 5px; }
+  .tabTextOn, .tabText { font-size: 14px; }
+  .stats { width: 100%; }
+  .stRow { width: 100%; height: 34px; border-radius: 8px; margin-bottom: 4px; padding-left: 8px; padding-right: 8px; border-left-width: 3px; }
+  .stLabel { font-size: 13px; }
+  .stValue { font-size: 10px; margin-top: 0; }
+  .tip { width: 100%; font-size: 11px; margin-top: 1px; }
+  .listWrap { width: 100%; flex: 1; }
+  .list { width: 100%; flex: 1; }
+  .li { width: 100%; height: 54px; }
+  .vpad { width: 100%; }
+  .item { width: 100%; height: 50px; margin-bottom: 4px; padding: 2px 8px; border-radius: 8px; }
+  .itemHead { width: 100%; height: 22px; }
+  .itemName { font-size: 16px; }
+  .itemGrade, .itemGot { font-size: 11px; }
+  .itemDesc { width: 100%; height: 16px; font-size: 12px; line-height: 15px; }
+  .nav { width: 100%; height: 40px; margin-top: 2px; }
+  .navBtn2, .navPlace { width: 86px; height: 36px; border-radius: 18px; }
+  .navText { font-size: 14px; }
+  .pageInfo { font-size: 12px; }
+}
+
+</style>

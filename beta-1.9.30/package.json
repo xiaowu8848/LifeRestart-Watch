@@ -1,0 +1,14 @@
+{
+  "name": "dsh.ab.lr",
+  "version": "1.9.30",
+  "description": "人生重开模拟器 · 小米 Vela 手表/手环版",
+  "private": true,
+  "scripts": {
+    "build": "aiot build",
+    "release": "aiot release",
+    "start": "aiot start"
+  },
+  "devDependencies": {
+    "aiot-toolkit": "2.0.5"
+  }
+}

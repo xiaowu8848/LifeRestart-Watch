@@ -1,0 +1,1726 @@
+<template>
+  <div class="page">
+    <div if="{{!loading}}" class="top">
+      <div class="topCol leftCol">
+        <div class="stepBtn {{canPrev ? '' : 'stepOff'}}" @click="onPrevYear">
+          <text class="{{canPrev ? 'stepText' : 'stepText stepTextOff'}}">上一年</text>
+        </div>
+        <div class="stepBtn {{ended ? 'stepOff' : ''}}" @click="onNextYear">
+          <text class="{{ended ? 'stepText stepTextOff' : 'stepText'}}">下一年</text>
+        </div>
+      </div>
+      <div class="topMid">
+        <div class="topAge">
+          <text if="{{'' !== charaName}}" class="charaTag">{{ charaName }}</text>
+          <text class="ageNum">{{ age }}</text>
+          <text class="ageUnit">岁</text>
+        </div>
+        <text class="speedTag">{{ clockText + ' · ' + speedTag }}</text>
+      </div>
+      <div class="topCol rightCol">
+        <div class="ffBtn2" @click="onFast5">
+          <text class="ffText">快进5年</text>
+        </div>
+        <div class="ffBtn2" @click="onFast10">
+          <text class="ffText">快进10年</text>
+        </div>
+      </div>
+    </div>
+    <div if="{{!loading && 0 === grade}}" class="body g0" @click="onTapNext">
+      <text class="evText" style="font-size: {{textSize}}px;">{{ text }}</text>
+      <text if="{{'' !== post}}" class="evPost" style="font-size: {{postSize}}px;">{{ post }}</text>
+      <text if="{{'' !== eff}}" class="evEff">{{ eff }}</text>
+      <text if="{{'' !== achText}}" class="evAch" style="font-size: {{achSize}}px;">{{ achText }}</text>
+    </div>
+    <div if="{{!loading && 1 === grade}}" class="body g1" @click="onTapNext">
+      <text class="evText" style="font-size: {{textSize}}px;">{{ text }}</text>
+      <text if="{{'' !== post}}" class="evPost" style="font-size: {{postSize}}px;">{{ post }}</text>
+      <text if="{{'' !== eff}}" class="evEff">{{ eff }}</text>
+      <text if="{{'' !== achText}}" class="evAch" style="font-size: {{achSize}}px;">{{ achText }}</text>
+    </div>
+    <div if="{{!loading && 2 === grade}}" class="body g2" @click="onTapNext">
+      <text class="evText" style="font-size: {{textSize}}px;">{{ text }}</text>
+      <text if="{{'' !== post}}" class="evPost" style="font-size: {{postSize}}px;">{{ post }}</text>
+      <text if="{{'' !== eff}}" class="evEff">{{ eff }}</text>
+      <text if="{{'' !== achText}}" class="evAch" style="font-size: {{achSize}}px;">{{ achText }}</text>
+    </div>
+    <div if="{{!loading && 3 === grade}}" class="body g3" @click="onTapNext">
+      <text class="evText" style="font-size: {{textSize}}px;">{{ text }}</text>
+      <text if="{{'' !== post}}" class="evPost" style="font-size: {{postSize}}px;">{{ post }}</text>
+      <text if="{{'' !== eff}}" class="evEff">{{ eff }}</text>
+      <text if="{{'' !== achText}}" class="evAch" style="font-size: {{achSize}}px;">{{ achText }}</text>
+    </div>
+    <div if="{{!loading && 4 === grade}}" class="body g4" @click="onTapNext">
+      <text class="evText" style="font-size: {{textSize}}px;">{{ text }}</text>
+      <text if="{{'' !== post}}" class="evPost" style="font-size: {{postSize}}px;">{{ post }}</text>
+      <text if="{{'' !== eff}}" class="evEff">{{ eff }}</text>
+      <text if="{{'' !== achText}}" class="evAch" style="font-size: {{achSize}}px;">{{ achText }}</text>
+    </div>
+    <div if="{{!loading}}" class="bottom">
+      <div class="props">
+        <text class="propText" style="font-size: {{propSize}}px;">{{ '颜 ' + pCharm }}</text>
+        <text class="propText" style="font-size: {{propSize}}px;">{{ '智 ' + pInt }}</text>
+        <text class="propText" style="font-size: {{propSize}}px;">{{ '体 ' + pStr }}</text>
+        <text class="propText" style="font-size: {{propSize}}px;">{{ '家 ' + pMny }}</text>
+        <text class="propText" style="font-size: {{propSize}}px;">{{ '乐 ' + pSpr }}</text>
+      </div>
+      <div if="{{!ended}}" class="btnRow">
+        <div class="autoBtn" @click="onToggleAuto">
+          <text class="autoText">{{ autoText }}</text>
+        </div>
+        <div class="exitBtn" @click="onSaveExit">
+          <text class="exitText">保存并退出</text>
+        </div>
+        <div class="suicideBtn" @click="onSuicide">
+          <text class="suicideText">自杀</text>
+        </div>
+      </div>
+      <div if="{{ended}}" class="finishBtn" @click="onFinish">
+        <text class="finishText">{{ endText }}</text>
+      </div>
+    </div>
+    <div if="{{loading}}" class="mask">
+      <text class="maskTitle">人生重开</text>
+      <text class="maskText">{{ loadText }}</text>
+      <div class="barTrack">
+        <div class="barFill" style="width: {{loadBarW}}px;"></div>
+      </div>
+      <text class="maskPct">{{ loadPct + '%' }}</text>
+    </div>
+    <div if="{{showSuicide}}" class="suiMask" @click="onCancelSuicide">
+      <div class="suiDlg">
+        <text class="suiTitle">确定要自杀吗？</text>
+        <text class="suiSub">本局立即结束，存档会一起删除</text>
+        <div class="suiRow">
+          <div class="suiBtn" @click="onCancelSuicide">
+            <text class="suiBtnText">取消</text>
+          </div>
+          <div class="suiBtn suiRed" @click="onConfirmSuicide">
+            <text class="suiBtnText">确定</text>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const router = require('@system.router');
+const prompt = require('@system.prompt');
+const prefs = require('../../common/scripts/prefs');
+const resource = require('../../common/scripts/resource');
+const repo1 = require('../../common/scripts/repo');
+const game = require('../../common/scripts/game');
+const errlog = require('../../common/scripts/errlog');
+const achvcode = require('../../common/scripts/achvcode');
+const util = require('../../common/scripts/util');
+const grade1 = require('../../common/scripts/grade');
+const saves = require('../../common/scripts/saves');
+const layout = require('../../common/scripts/layout');
+const brightness = require('@system.brightness');
+
+const HIST_MAX = 16;
+let p = ['talents', 'achievements', 'ages', 'events'],
+  d = ['天赋数据', '成就数据', '年龄数据', '事件数据'],
+  g = {
+    CHR: '颜值',
+    INT: '智力',
+    STR: '体质',
+    MNY: '家境',
+    SPR: '快乐',
+    LIF: '寿命',
+  };
+// 按“行数 × 行高”估算，挑一个能放进方框的字号；实在放不下就截断
+function fitLines(lines, maxH, sizes, width) {
+  let arr = [],
+    i,
+    w = width || 336;
+  for (i = 0; i < lines.length; i++) {
+    let seg = String(lines[i] || '').split('\n');
+    for (let k = 0; k < seg.length; k++) if (seg[k]) arr.push(seg[k]);
+  }
+  if (!arr.length) arr.push('这一年平平无奇。');
+  for (i = 0; i < sizes.length; i++) {
+    let size = sizes[i],
+      cpl = Math.max(8, Math.floor(w / size)),
+      rowH = Math.round(size * 1.42),
+      rows = 0;
+    for (let k = 0; k < arr.length; k++) rows += Math.max(1, Math.ceil(arr[k].length / cpl));
+    if (rows * rowH <= maxH) return { text: arr.join('\n'), size: size, rows: rows };
+  }
+  let size = sizes[sizes.length - 1],
+    cpl = Math.max(8, Math.floor(w / size)),
+    rowH = Math.round(size * 1.42),
+    maxRows = Math.max(1, Math.floor(maxH / rowH)),
+    out = [],
+    rows = 0;
+  for (i = 0; i < arr.length; i++) {
+    let need = Math.max(1, Math.ceil(arr[i].length / cpl));
+    if (rows + need > maxRows) {
+      let left = maxRows - rows;
+      if (left > 0) out.push(arr[i].slice(0, Math.max(2, left * cpl - 1)) + '…');
+      else if (out.length) out[out.length - 1] = clip(out[out.length - 1], cpl - 1) + '…';
+      break;
+    }
+    out.push(arr[i]);
+    rows += need;
+  }
+  return { text: out.join('\n'), size: size, rows: rows || maxRows };
+}
+function clip(t, n) {
+  t = String(t || '');
+  return t.length > n ? t.slice(0, n - 1) + '…' : t;
+}
+function fmtNum(v) {
+  v = Number(v) || 0;
+  let a = v < 0 ? -v : v,
+    sign = v < 0 ? '-' : '';
+  return a >= 10000 ? sign + (a / 10000).toFixed(1) + '万' : String(v);
+}
+
+export default {
+  private: {
+    age: 0,
+    charaName: '',
+    pCharm: 0,
+    pInt: 0,
+    pStr: 0,
+    pMny: 0,
+    pSpr: 0,
+    propSize: 20,
+    text: '',
+    textSize: 26,
+    post: '',
+    postSize: 21,
+    achSize: 19,
+    eff: '',
+    achText: '',
+    grade: 0,
+    totalText: '0',
+    autoText: '自动播放',
+    auto: false,
+    ready: false,
+    loading: true,
+    loadText: '正在加载数据…',
+    loadPct: 0,
+    loadBarW: 0,
+    ended: false,
+    endText: '查看结算',
+    speedTag: '正常 · 每次 1 年',
+    speedYears: 1,
+    clockText: '',
+    showSuicide: false,
+    canPrev: false,
+  },
+  onInit() {
+    (this._layout = layout.detect((p) => {
+      this._layout = p;
+      this._fit = layout.lifeMetrics(p.mode);
+      this._propBase = this._fit.propBase;
+      if (this.ready) this.syncProps();
+    }),
+      (this._fit = layout.lifeMetrics((this._layout && this._layout.mode) || 'rect')),
+      (this._propBase = this._fit.propBase),
+      (this._autoDelay = 3000),
+      (this.screenLines = 0),
+      prefs.prepare(),
+      (this._busy = false),
+      (this._cooling = false),
+      (this._lastTap = 0),
+      (this._finishing = false),
+      (this._autoTimer = null),
+      (this._hidden = false),
+      (this._savedExit = false),
+      (this.showSuicide = false),
+      (this._clockTimer = null),
+      (this._jumpLeft = 0),
+      (this._jumpTimer = null),
+      (this._saveQ = []),
+      (this._saveBusy = false),
+      (this._saveTimer = null),
+      (this._hist = []),
+      (this._histPos = -1),
+      (this.canPrev = false),
+      (this._totalCount = 0),
+      (this.slot = 0),
+      this.startClock(),
+      this.readPrefs(),
+      repo1.loadRun((t) => {
+        if (!t || !t.alloc || !t.chosen) {
+          (errlog.record('life.noRun', Error('run=' + JSON.stringify(t))),
+            prompt.showToast({
+              message: '会话已过期',
+            }),
+            router.replace({
+              uri: 'pages/index',
+            }));
+          return;
+        }
+        ((this.charaName = t.charaName || ''),
+          (this.run = t),
+          (this.pending = t.resume || null),
+          (this.slot = t.slot || 0),
+          this.loadData());
+      }));
+  },
+  readPrefs(done) {
+    prefs.load((t) => {
+      let s = 'number' == typeof t.speed ? t.speed : 0;
+      ((this.speedYears = prefs.SPEED_YEARS[s] || 1),
+        (this.bgRun = !!t.bgRun),
+        (this.speedTag =
+          (prefs.SPEED_NAMES[s] || '正常') + ' · 每次 ' + this.speedYears + ' 年'),
+        done && done());
+    });
+  },
+  loadData() {
+    let t = {},
+      e = 0,
+      n = this,
+      s = p.length;
+    ((n.loadPct = 0), (n.loadBarW = 0));
+    let prefs2 = function () {
+      if (e >= s) {
+        ((n.loadPct = 100),
+          (n.loadBarW = 280),
+          (n.loadText = '准备开局…'),
+          setTimeout(function () {
+            n.setup(t);
+          }, 20));
+        return;
+      }
+      let repo2 = p[e];
+      ((n.loadText = '加载' + d[e] + ' (' + (e + 1) + '/' + s + ')'),
+        e++,
+        resource.load(repo2, function (game2, _) {
+          if (!game2) {
+            (errlog.record('life.loadData', Error(resource.describeError(_))),
+              prompt.showToast({
+                message: '数据加载失败',
+              }),
+              router.replace({
+                uri: 'pages/index',
+              }));
+            return;
+          }
+          t[repo2] = game2;
+          let h = Math.round((e / s) * 90);
+          ((n.loadPct = h), (n.loadBarW = Math.round((h / 100) * 280)), setTimeout(prefs2, 15));
+        }));
+    };
+    prefs2();
+  },
+  setup(t) {
+    errlog.guard(
+      'life.setup',
+      () => {
+        let e = achvcode.createRepo(t);
+        // 四张表都归 repo 持有，资源模块的缓存全部放掉（原来只放了 ages/events，talents/achievements 会常驻）
+        resource.clear();
+        ((this.repo = e),
+          repo1.loadProfile((t) => {
+            errlog.guard(
+              'life.start',
+              () => {
+                this.profile = t;
+                if (this.pending) {
+                  this.restore(this.pending);
+                  return;
+                }
+                let mode = this.run.cheat ? 'cheat' : this.run.charaName ? 'chara' : 'normal';
+                (this._hist = []), (this._histPos = -1), (this.canPrev = false);
+                let n = game.startGame(e, t, this.run.alloc, this.run.chosen, mode);
+                ('number' == typeof this.run.life && this.run.life >= 1 && (n.state.life = this.run.life),
+                  (this.state = n.state),
+                  (this._intro = n.redLines || []),
+                  (this.ready = true),
+                  (this.loading = false),
+                  this.step(1));
+              },
+              () => {
+                router.replace({
+                  uri: 'pages/index',
+                });
+              },
+            );
+          }));
+      },
+      () => {
+        router.replace({
+          uri: 'pages/index',
+        });
+      },
+    );
+  },
+  restore(s) {
+    // 存档兼容：旧版修仙世家的隐藏寿元/强制寿终标记全部清理，练气按普通人生一直走到自然死亡
+    if (s.state && s.state.redFlags && s.state.redFlags.xiuxian) {
+      let f = s.state.redFlags;
+      delete f.xiuxianNormal;
+      delete f.xiuxianLife;
+      delete f.xiuxianEnd;
+    }
+    ((this.pending = null),
+      this.run && this.run.resume && (this.run.resume = null),
+      (this.state = s.state),
+      (this._totalCount = s.totalCount || 0),
+      (this.age = s.age || 0),
+      (this.text = s.text || ''),
+      (this.post = s.post || ''),
+      (this.eff = s.eff || ''),
+      (this.achText = s.achText || ''),
+      (this.grade = s.grade || 0),
+      (this.textSize = s.textSize || 26),
+      (this.postSize = s.postSize || 21),
+      (this.achSize = s.achSize || 19),
+      (this.totalText = String(this._totalCount)),
+      (this.ready = true),
+      (this.loading = false),
+      (this.ended = !!s.ended),
+      (this.endText = this.ended ? '查看结算' : ''),
+      this.syncProps());
+    // 读档后历史从当前这一年重新开始，之后每推进一年都会记录，支持上一年/下一年
+    (this._hist = []), (this._histPos = -1), (this.canPrev = false);
+    if (this.state) this.pushHist(this.makeViewEntry());
+  },
+  // 状态紧凑打包：存档只保留最近 160 条事件记录；年份历史保留完整事件标记，回退后玩法不丢
+  packState(st, trim) {
+    st = st || {};
+    let ev = st.events || [];
+    return {
+      props: st.props,
+      life: st.life,
+      talents: st.talents,
+      events: trim ? ev.slice(-160) : ev.slice(),
+      achievements: st.achievements,
+      talentTriggers: st.talentTriggers,
+      redFlags: st.redFlags,
+    };
+  },
+  makeViewEntry() {
+    return JSON.stringify({
+      s: this.packState(this.state, false),
+      n: this._totalCount,
+      a: this.age,
+      e: this.ended ? 1 : 0,
+      v: {
+        text: this.text,
+        post: this.post,
+        eff: this.eff,
+        achText: this.achText,
+        grade: this.grade,
+        textSize: this.textSize,
+        postSize: this.postSize,
+        achSize: this.achSize || 19,
+        snl: this.screenLines || 0,
+      },
+    });
+  },
+  pushHist(entry) {
+    if (!this._hist) this._hist = [];
+    if (this._histPos < this._hist.length - 1) this._hist.length = this._histPos + 1;
+    this._hist.push(entry);
+    if (this._hist.length > HIST_MAX) this._hist.shift();
+    this._histPos = this._hist.length - 1;
+    this.canPrev = this._histPos > 0 && !this.ended;
+  },
+  showHistAt(pos) {
+    let raw = this._hist && this._hist[pos],
+      e;
+    if (!raw) return false;
+    try {
+      e = JSON.parse(raw);
+    } catch (_) {
+      return false;
+    }
+    if (!e || !e.s) return false;
+    this.pending = null;
+    this._intro = null;
+    this.state = e.s;
+    this._totalCount = e.n || 0;
+    this.totalText = String(this._totalCount);
+    this.ended = !!e.e;
+    this.endText = this.ended ? '查看结算' : '';
+    if (e.v) {
+      this.text = e.v.text || '';
+      this.post = e.v.post || '';
+      this.eff = e.v.eff || '';
+      this.achText = e.v.achText || '';
+      this.grade = e.v.grade || 0;
+      this.textSize = e.v.textSize || 26;
+      this.postSize = e.v.postSize || 21;
+      this.achSize = e.v.achSize || 19;
+      this.screenLines = e.v.snl || 0;
+      this._autoDelay = this.screenLines > 3 ? 5000 : 3000;
+      this.syncProps();
+      this.age = e.a || this.age;
+    } else {
+      this.syncProps();
+      this.renderYear(e.g || { events: [], talents: [], achievements: [], red: [] });
+    }
+    this._histPos = pos;
+    this.canPrev = pos > 0 && !this.ended;
+    return true;
+  },
+  syncProps() {
+    if (!this.state) return;
+    let c = this.state.props.current,
+      mx = Math.max(Math.abs(c.charm), Math.abs(c.intelligence), Math.abs(c.strength), Math.abs(c.money), Math.abs(c.spirit)),
+      base = this._propBase || 20,
+      ps = mx >= 1000 ? Math.max(10, Math.round(base * 0.85)) : mx >= 100 ? Math.round(base * 0.9) : base;
+    ((this.age = c.age),
+      (this.propSize = ps),
+      (this.pCharm = fmtNum(c.charm)),
+      (this.pInt = fmtNum(c.intelligence)),
+      (this.pStr = fmtNum(c.strength)),
+      (this.pMny = fmtNum(c.money)),
+      (this.pSpr = fmtNum(c.spirit)));
+  },
+  startClock() {
+    this.tickClock();
+    this._clockTimer && clearInterval(this._clockTimer);
+    let t = this;
+    this._clockTimer = setInterval(function () {
+      t.tickClock();
+    }, 5000);
+  },
+  tickClock() {
+    let d = new Date(),
+      h = d.getHours(),
+      m = d.getMinutes();
+    this.clockText = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  },
+  stopClock() {
+    this._clockTimer && (clearInterval(this._clockTimer), (this._clockTimer = null));
+  },
+  onDestroy() {
+    (this.stopAuto(), this.stopJump(), this.clearCool(), this.stopClock());
+    this._saveTimer && (clearTimeout(this._saveTimer), (this._saveTimer = null));
+    if (this._savedExit) return void this.releasePage();
+    if (this.ended || !this.state) {
+      this.saveSlot(true);
+      return void this.releasePage();
+    }
+    let self = this;
+    this.saveSlot(true, function () {
+      self.releasePage();
+    });
+  },
+  // 离开人生页：放下本局持有的大数据引用，方便回收（下次进人生页重新读表）
+  releasePage() {
+    (this.repo && this.repo.releaseEvents && this.repo.releaseEvents(), resource.clear(), (this.repo = null),
+      (this.state = null),
+      (this.run = null),
+      (this.profile = null),
+      (this.pending = null),
+      (this._intro = null),
+      (this._saveQ = []),
+      (this._saveBusy = false),
+      (this._hist = []),
+      (this._histPos = -1),
+      (this.canPrev = false),
+      (this._saveTimer = null));
+  },
+  onHide() {
+    this._hidden = true;
+    this.stopClock();
+    this.setAutoKeep(false);
+    // 后台驻留期间（音频在播）不再让自动播放定时器空转，回到前台再按原状态接上
+    this._autoTimer && (clearTimeout(this._autoTimer), (this._autoTimer = null));
+    this._savedExit ? null : this.saveSlot(true, null, true);
+    // 只把当前画面写回会话，方便回到前台/重开原位接上；后台不推进年份、不做补算
+    !this._savedExit && this.bgRun && this.ready && !this.ended && this.state && this.persistResume();
+    if (!this.bgRun && !this._savedExit) this.stopAuto();
+  },
+  onShow() {
+    this._hidden = false;
+    this.startClock();
+    // 后台不推进年份：回来原样接着玩，界面沿用切走前的画面
+    this.readPrefs();
+    // 自动播放之前开着的话，回前台继续按原节奏推进
+    this.auto && !this.ended && this.ready && !this._savingExit && !this._savedExit && this.scheduleAuto();
+    if (this.auto && !this.ended) {
+      let self = this;
+      this.setAutoKeep(true);
+      // app.onShow 会按偏好重设常亮，这里稍后再补一次，保证自动播放期间屏幕不会自己熄灭把应用切到后台
+      setTimeout(function () {
+        self.auto && !self._hidden && self.setAutoKeep(true);
+      }, 400);
+    }
+  },
+  // 自动播放期间强制屏幕常亮（停掉自动播放后恢复成用户设置里的常亮偏好）
+  setAutoKeep(on) {
+    prefs.load(function (p) {
+      let keep = !!on || p.keepScreenOn === true;
+      try {
+        brightness.setKeepScreenOn({
+          keepScreenOn: keep,
+          success: function () {},
+          fail: function () {},
+        });
+      } catch (e) {}
+    });
+  },
+  // 切后台时把当前画面一起写回会话，应用被系统停掉后重新打开可原地续上（不按时间补算年份）
+  persistResume() {
+    if (!this.state || this.ended) return;
+    let run = Object.assign({}, this.run, {
+      slot: this.slot,
+      resume: this.snapshot(),
+      at: 0,
+    });
+    try {
+      repo1.saveRun(run, function () {});
+    } catch (e) {}
+  },
+  clearResume() {
+    if (!this.run) return;
+    let run = Object.assign({}, this.run, { slot: 0, resume: null, at: 0 });
+    try {
+      repo1.saveRun(run, function () {});
+    } catch (e) {}
+  },
+  stopJump() {
+    (this._jumpTimer && (clearTimeout(this._jumpTimer), (this._jumpTimer = null)), (this._jumpLeft = 0));
+  },
+  clearCool() {
+    (this._coolTimer && (clearTimeout(this._coolTimer), (this._coolTimer = null)),
+      this._autoTimer && (clearTimeout(this._autoTimer), (this._autoTimer = null)),
+      (this._cooling = false),
+      (this._busy = false));
+  },
+  onTapNext() {
+    if (this._savingExit || this._savedExit) return;
+    if ((this.auto && this.stopAuto(), this.ended)) {
+      if (this._finishing) return;
+      ((this._finishing = true), this.onFinish());
+      return;
+    }
+    if (!this.ready || this._busy || this._cooling) return;
+    ((this._cooling = true), (this._busy = true));
+    let t = this;
+    ((this._coolTimer = setTimeout(function () {
+      ((t._cooling = false), (t._coolTimer = null));
+    }, 180)),
+      this.step(this.speedYears),
+      (this._busy = false));
+  },
+  onFast5() {
+    this.fast(5);
+  },
+  onFast10() {
+    this.fast(10);
+  },
+  fast(n) {
+    if (!this.ready || this.loading || this.ended || this._busy || this._savingExit || this._savedExit) return;
+    // 快进不等点击冷却：一次算完、只刷一次界面（以前每 3 年刷一次界面，10 年要刷 4 次，手表上会拖到 1 秒开外）
+    (this._coolTimer && (clearTimeout(this._coolTimer), (this._coolTimer = null)),
+      (this._cooling = false),
+      this.stopAuto(),
+      this.stopJump(),
+      (this._busy = true),
+      this.step(n || 1, { quiet: true, noSave: true }),
+      (this._busy = false));
+    // 先让界面返回，再异步写存档，不阻塞快进按钮的即时反馈
+    if (!this.ended) this.scheduleSave();
+    prefs.vibrate('short');
+  },
+  scheduleSave() {
+    if (this._saveTimer) return;
+    let self = this;
+    this._saveTimer = setTimeout(function () {
+      self._saveTimer = null;
+      if (!self.ended && !self._savedExit && !self._savingExit && self.state) self.saveSlot(true);
+    }, 0);
+  },
+  onPrevYear() {
+    if (this.loading || !this.ready || this.ended || this._busy || this._savingExit || this._savedExit) return;
+    this.stopAuto();
+    this.clearCool();
+    if (this._histPos <= 0) {
+      prompt.showToast({ message: '已到最早可回看的年份' });
+      return;
+    }
+    if (this.showHistAt(this._histPos - 1)) {
+      prefs.vibrate('short');
+      this.scheduleSave();
+    }
+  },
+  onNextYear() {
+    if (this.loading || !this.ready || this.ended || this._busy || this._savingExit || this._savedExit) return;
+    this.stopAuto();
+    this.clearCool();
+    if (this._histPos < this._hist.length - 1) {
+      if (this.showHistAt(this._histPos + 1)) {
+        prefs.vibrate('short');
+        this.scheduleSave();
+      }
+      return;
+    }
+    this._busy = true;
+    this.step(1, { noSave: true });
+    this._busy = false;
+    if (!this.ended) this.scheduleSave();
+    prefs.vibrate('short');
+  },
+  step(years, opt) {
+    if (!this.ready || !this.state) return false;
+    opt = opt || {};
+    years = years || 1;
+    let introRed = this._intro || [],
+      agg = {
+        events: [],
+        talents: [],
+        achievements: [],
+        red: introRed.slice(),
+      },
+      end = false,
+      err = null;
+    this._intro = null;
+    // 从历史中间开始新一步：丢弃后面的旧分支
+    if (this._histPos >= 0 && this._histPos < this._hist.length - 1) this._hist.length = this._histPos + 1;
+    try {
+      for (let i = 0; i < years; i++) {
+        let t = game.nextYear(this.repo, this.state, this.profile, this.age),
+          j,
+          yEvents = t.events || [],
+          yTal = t.talents || [],
+          yAch = t.achievements || [],
+          yRed = (i === 0 ? introRed : []).concat(t.redLines || []);
+        this.state = t.state;
+        // 用 push 累积，避免逐年 concat 造成的平方级拷贝
+        for (j = 0; j < yEvents.length; j++) agg.events.push(yEvents[j]);
+        for (j = 0; j < yTal.length; j++) agg.talents.push(yTal[j]);
+        for (j = 0; j < yAch.length; j++) agg.achievements.push(yAch[j]);
+        for (j = 0; j < (t.redLines || []).length; j++) agg.red.push(t.redLines[j]);
+        this._totalCount += yEvents.length;
+        end = !!t.end;
+        // 每一岁都记录一份紧凑历史；快进 10 年也能逐岁回看（最多保留最近 HIST_MAX 年）
+        this.pushHist(
+          JSON.stringify({
+            s: this.packState(t.state, false),
+            n: this._totalCount,
+            a: t.state.props.current.age,
+            e: end ? 1 : 0,
+            g: { events: yEvents.slice(), talents: yTal.slice(), achievements: yAch.slice(), red: yRed.slice() },
+          }),
+        );
+        if (end) break;
+      }
+    } catch (e) {
+      ((err = e), (end = true));
+    }
+    if (err) {
+      (errlog.record('life.step', err), this.stopAuto(), this.clearCool());
+      prompt.showToast({
+        message: '本局数据异常，已自动存下进度',
+      });
+    }
+    ((this.totalText = String(this._totalCount)), this.syncProps(), this.renderYear(agg));
+    ((this.ended = end), (this.endText = end ? '查看结算' : ''));
+    if (end) {
+      this.stopAuto();
+      this.clearCool();
+      // 死亡后不再需要年份历史，立即释放；分片快进过程中死亡也照常结算，只处理一次
+      (this._hist = []), (this._histPos = -1), (this.canPrev = false);
+      if (!err) this.dropSave();
+    } else {
+      // 最近一条历史用实际显示内容替换，回到这一年时画面与当时完全一致
+      if (this._hist && this._histPos >= 0) this._hist[this._histPos] = this.makeViewEntry();
+      this.canPrev = this._histPos > 0 && !this.ended;
+      if (!opt.noSave) this.saveSlot();
+    }
+    if (!err && !opt.quiet) prefs.vibrate('short');
+    return end;
+  },
+  renderYear(agg) {
+    let evs = this.repo.events(),
+      talentMap = this.repo.talents(),
+      maxGrade = 0,
+      lines = [],
+      postArr = [],
+      effParts = [],
+      red = agg.red || [],
+      redShown = red.length > 3 ? 3 : red.length,
+      i;
+    // 红色天赋提示：最多 3 条，其余合并
+    for (i = 0; i < redShown; i++) lines.push(red[i]);
+    if (red.length > redShown) lines.push('【红天赋】另有 ' + (red.length - redShown) + ' 条效果提示。');
+    // 事件：最多显示 3 条，其余合并成一行
+    let evShown = 0,
+      evTotal = 0,
+      seenEv = {};
+    for (i = 0; i < (agg.events || []).length; i++) {
+      let id = agg.events[i];
+      if (seenEv[id]) continue;
+      seenEv[id] = true;
+      let ev = evs.get ? evs.get(id) : evs[id];
+      if (!ev) continue;
+      evTotal++;
+      let rec = this.toRecord(this.age, ev);
+      rec.grade > maxGrade && (maxGrade = rec.grade);
+      if (rec.text && evShown < 3) (lines.push(rec.text), evShown++);
+      rec.post && postArr.length < 3 && postArr.push(rec.post);
+      rec.effectText && effParts.push(rec.effectText);
+    }
+    if (evTotal > evShown) lines.push('……另有 ' + (evTotal - evShown) + ' 段经历');
+    // 天赋：全部合并成一行，避免叠多了撑爆方框
+    let tNames = [],
+      seenT = {};
+    for (i = 0; i < (agg.talents || []).length; i++) {
+      let id = agg.talents[i],
+        tt = talentMap[id];
+      if (!tt || seenT[id]) continue;
+      seenT[id] = true;
+      tNames.push(tt.name);
+    }
+    if (tNames.length)
+      lines.push(
+        tNames.length <= 4
+          ? '【天赋】' + tNames.join('、') + ' 生效'
+          : '【天赋】' + tNames.slice(0, 4).join('、') + ' 等 ' + tNames.length + ' 个生效',
+      );
+    // 成就：最多 2 条
+    let achList = agg.achievements || [],
+      achText = this.buildAchText(achList.slice(0, 2));
+    if (achList.length > 2) achText = (achText ? achText + '\n' : '') + '……等 ' + achList.length + ' 个成就';
+    // 额度：正文 / 后续 / 数值 / 成就 各自限高，保证不出框（按机型模式取尺寸）
+    let fm = this._fit || layout.lifeMetrics((this._layout && this._layout.mode) || 'rect'),
+      postFit = postArr.length
+        ? fitLines(postArr, fm.postH, fm.postSizes, fm.textW)
+        : { text: '', size: fm.postBase, rows: 0 },
+      eff = clip(effParts.join('  '), fm.effChars),
+      achFit = achText
+        ? fitLines(achText.split('\n'), fm.achH, fm.achSizes, fm.textW)
+        : { text: '', size: fm.achBase, rows: 0 },
+      budget = Math.max(40, fm.bodyH - (postFit.text ? fm.postBlock : 0) - (eff ? fm.effBlock : 0) - (achFit.text ? fm.achBlock : 0)),
+      main = fitLines(lines, budget, fm.mainSizes, fm.textW);
+    this.screenLines = (main.rows || 1) + (postFit.rows || 0) + (eff ? 1 : 0) + (achFit.rows || 0);
+    this._autoDelay = this.screenLines > 3 ? 5000 : 3000;
+    ((this.text = main.text),
+      (this.textSize = main.size),
+      (this.post = postFit.text),
+      (this.postSize = postFit.size),
+      (this.eff = eff),
+      (this.achText = achFit.text),
+      (this.achSize = achFit.size || fm.achBase),
+      (this.grade = maxGrade));
+  },
+  buildAchText(t) {
+    if (!t || !t.length) return '';
+    let e = this.repo.achievements(),
+      n = [],
+      seen = {};
+    for (let i = 0; i < t.length; i++) {
+      if (seen[t[i]]) continue;
+      seen[t[i]] = true;
+      let a = e[t[i]];
+      a && n.push('【成就·' + a.name + '】' + a.description);
+    }
+    return n.join('\n');
+  },
+  toRecord(t, e) {
+    let n = e.event;
+    if (e.format && this.state) {
+      let t2 = util,
+        e2 = this.state.props.current;
+      n = t2.format(n, function (t) {
+        return {
+          CHR: e2.charm,
+          INT: e2.intelligence,
+          STR: e2.strength,
+          MNY: e2.money,
+          SPR: e2.spirit,
+          AGE: e2.age,
+        }[t];
+      });
+    }
+    let router2 = '';
+    if (e.effect) {
+      let t2 = [],
+        n2 = Object.keys(e.effect);
+      for (let i = 0; i < n2.length; i++) {
+        let k = n2[i];
+        if ('AGE' === k) continue;
+        let o = e.effect[k];
+        t2.push((g[k] || k) + (o > 0 ? '+' : '') + o);
+      }
+      router2 = t2.join('  ');
+    }
+    return {
+      age: t,
+      text: n,
+      post: e.postEvent || '',
+      effectText: router2,
+      grade: 'number' == typeof e.grade ? e.grade : 0,
+    };
+  },
+  snapshot() {
+    let c = this.state || {},
+      st = this.packState(c, true);
+    return {
+      state: st,
+      slot: this.slot,
+      totalCount: this._totalCount,
+      age: this.age,
+      text: clip(this.text, 240),
+      post: '',
+      eff: '',
+      achText: '',
+      grade: this.grade,
+      textSize: this.textSize,
+      postSize: this.postSize,
+      ended: this.ended,
+    };
+  },
+  saveSlot(now, done, withResume) {
+    if (!this.state || this.ended) {
+      done && done(false, this.slot);
+      return;
+    }
+    let t = Date.now();
+    if (!now && this._lastSave && t - this._lastSave < 600) {
+      done && done(true, this.slot);
+      return;
+    }
+    this._lastSave = t;
+    this._saveQ = this._saveQ || [];
+    this._saveQ.push({ done: done || null, resume: !!withResume });
+    if (!this._saveBusy) this.runSaveQ();
+  },
+  // 存档任务按顺序执行：上一笔完成（含首次分配槽位）后才处理下一笔，避免连续点击/退出竞态重复建槽或旧快照回写
+  runSaveQ() {
+    let q = this._saveQ || [];
+    if (!q.length) {
+      this._saveBusy = false;
+      return;
+    }
+    this._saveBusy = true;
+    let job = q.shift() || {},
+      done = job.done,
+      withResume = !!job.resume,
+      self = this,
+      finish = function (ok, no) {
+        done && done(ok, no);
+        self.runSaveQ();
+      };
+    if (!this.state || this.ended) {
+      finish(false, this.slot);
+      return;
+    }
+    let write = function (no) {
+      if (!no || self.ended) {
+        finish(false, no);
+        return;
+      }
+      self.slot = no;
+      let run = Object.assign({}, self.run, {
+        slot: no,
+        // 切后台/销毁时连同当前画面一起存，应用被系统停掉后重新打开能原地续上
+        resume: withResume ? self.snapshot() : null,
+        at: Date.now(),
+      });
+      saves.save(
+        {
+          no: no,
+          age: self.age,
+          run: run,
+          snapshot: self.snapshot(),
+        },
+        function (ok) {
+          if (false === ok) {
+            if (!self._saveWarned) {
+              self._saveWarned = true;
+              prompt.showToast({
+                message: '存档写入失败，请清理旧存档',
+              });
+            }
+            finish(false, no);
+            return;
+          }
+          finish(true, no);
+        },
+      );
+    };
+    this.slot ? write(this.slot) : saves.alloc(write);
+  },
+  onSuicide() {
+    if (!this.ready || this.loading || this.ended || this._savingExit || this._savedExit) return;
+    this.stopAuto();
+    this.clearCool();
+    this.showSuicide = true;
+  },
+  onCancelSuicide() {
+    this.showSuicide = false;
+  },
+  onConfirmSuicide() {
+    this.showSuicide = false;
+    if (!this.ready || this.loading || this.ended || this._savingExit || this._savedExit) return;
+    this.stopAuto();
+    this.clearCool();
+    if (this.state) this.state.life = 0;
+    this.ended = true;
+    this.endText = '查看结算';
+    this.text = '你结束了自己的生命。';
+    this.grade = 4;
+    this.textSize = 22;
+    this.post = '';
+    this.postSize = 21;
+    this.eff = '';
+    this.achText = '';
+    (this._hist = []), (this._histPos = -1), (this.canPrev = false);
+    this.dropSave();
+    prefs.vibrate('long');
+  },
+  onSaveExit() {
+    if (this._savingExit || this._savedExit) return;
+    if (!this.ready || this.loading || !this.state) return;
+    this.stopAuto();
+    this.clearCool();
+    if (this.ended) return void router.replace({ uri: 'pages/index' });
+    this._savingExit = true;
+    let t = this;
+    this.saveSlot(true, function (ok, no) {
+      t._savingExit = false;
+      if (!ok) {
+        prompt.showToast({
+          message: '保存失败，请清理旧存档后重试',
+        });
+        return;
+      }
+      t._savedExit = true;
+      prompt.showToast({
+        message: '已保存到' + saves.nameOf(no),
+      });
+      setTimeout(function () {
+        router.replace({ uri: 'pages/index' });
+      }, 350);
+    });
+  },
+  dropSave() {
+    // 死亡/自杀：删掉对应存档，同时清掉会话里的恢复快照，避免下次打开复活一具“尸体”
+    this.clearResume();
+    if (!this.slot) return;
+    saves.remove(this.slot, function () {});
+    this.slot = 0;
+  },
+  onToggleAuto() {
+    this.auto ? this.stopAuto() : this.startAuto();
+  },
+  startAuto() {
+    !this.ended && this.ready && !this._savingExit && !this._savedExit && ((this.auto = true), (this.autoText = '暂停'), this.setAutoKeep(true), this.scheduleAuto());
+  },
+  scheduleAuto() {
+    if (!this.auto) return;
+    let t = this;
+    (this._autoTimer && clearTimeout(this._autoTimer),
+      (this._autoTimer = setTimeout(function () {
+        if (((t._autoTimer = null), t.auto)) {
+          if (t.ended) return void t.stopAuto();
+          // 隐藏期间不推进：停掉这条定时器，回前台时 onShow 会按 auto 状态重新接上
+          if (t._hidden) return;
+          if (t._busy || t._cooling) return void t.scheduleAuto();
+          ((t._busy = true),
+            t.step(t.speedYears, { quiet: true, noSave: true }),
+            (t._busy = false),
+            t.ended || t.scheduleSave(),
+            t.scheduleAuto());
+        }
+      }, this._autoDelay || 3000)));
+  },
+  stopAuto() {
+    ((this.auto = false),
+      (this.autoText = '自动播放'),
+      this._autoTimer && (clearTimeout(this._autoTimer), (this._autoTimer = null)),
+      this.setAutoKeep(false));
+  },
+  onFinish() {
+    if (!this.state) return;
+    this.stopAuto();
+    let t = this;
+    repo1.loadRun((e) => {
+      let n = e || {};
+      ((n.age = t.state.props.current.age),
+        (n.lifeProps = {
+          age: t.state.props.highest.age,
+          charm: t.state.props.highest.charm,
+          intelligence: t.state.props.highest.intelligence,
+          strength: t.state.props.highest.strength,
+          money: t.state.props.highest.money,
+          spirit: t.state.props.highest.spirit,
+        }));
+      let prompt2 = t.state,
+        o = n.score,
+        s = [];
+      try {
+        let e2 = game.finishGame(t.repo, t.state, t.profile);
+        ((prompt2 = e2.state), (o = e2.summary), (s = n.cheat ? [] : e2.achievements || []));
+      } catch (e2) {
+        o = grade1.summary(t.state);
+      }
+      ((n.score = o),
+        (n.chosen = n.chosen || []),
+        (n.runEvents = n.cheat ? [] : t.state.events.slice()),
+        (n.runAchievements = n.cheat
+          ? []
+          : prompt2.achievements.concat(s).filter(function (t2, e2, n2) {
+              return n2.indexOf(t2) === e2;
+            })),
+        (n.resume = null),
+        t.dropSave(),
+        repo1.saveRun(n, () => {
+          router.replace({
+            uri: 'pages/summary',
+          });
+        }));
+    });
+  },
+};
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  position: relative;
+  background-color: #0e0e12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 30px;
+  padding-bottom: 30px;
+}
+
+.mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #0e0e12;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.barTrack {
+  width: 280px;
+  height: 10px;
+  background-color: #2a2a34;
+  border-radius: 5px;
+  margin-top: 16px;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 10px;
+  background-color: #3d7eff;
+  border-radius: 5px;
+}
+
+.maskPct {
+  font-size: 18px;
+  color: #7a7a88;
+  margin-top: 10px;
+}
+
+.maskTitle {
+  font-size: 34px;
+  color: #ffffff;
+  font-weight: bold;
+  margin-bottom: 16px;
+}
+
+.maskText {
+  font-size: 20px;
+  color: #3d7eff;
+}
+
+.top {
+  width: 364px;
+  height: 88px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.topCol {
+  width: 86px;
+  height: 88px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.stepBtn {
+  width: 86px;
+  height: 42px;
+  background-color: #1b2333;
+  border-radius: 21px;
+  justify-content: center;
+  align-items: center;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  border-top-color: #2f4166;
+  border-right-color: #2f4166;
+  border-bottom-color: #2f4166;
+  border-left-color: #2f4166;
+}
+
+.stepText {
+  font-size: 15px;
+  color: #cfe0ff;
+  font-weight: bold;
+}
+
+.stepOff {
+  background-color: #181820;
+  border-top-color: #25252e;
+  border-right-color: #25252e;
+  border-bottom-color: #25252e;
+  border-left-color: #25252e;
+}
+
+.stepTextOff {
+  color: #5a5a68;
+}
+
+.ffBtn2 {
+  width: 86px;
+  height: 42px;
+  background-color: #24242c;
+  border-radius: 21px;
+  justify-content: center;
+  align-items: center;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  border-top-color: #3a3a46;
+  border-right-color: #3a3a46;
+  border-bottom-color: #3a3a46;
+  border-left-color: #3a3a46;
+}
+
+.ffBtn {
+  width: 86px;
+  height: 56px;
+  background-color: #24242c;
+  border-radius: 28px;
+  justify-content: center;
+  align-items: center;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  border-top-color: #3a3a46;
+  border-right-color: #3a3a46;
+  border-bottom-color: #3a3a46;
+  border-left-color: #3a3a46;
+}
+
+.ffText {
+  font-size: 16px;
+  color: #dcdce4;
+  font-weight: bold;
+}
+
+.topMid {
+  width: 180px;
+  height: 88px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.topAge {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.speedTag {
+  font-size: 15px;
+  color: #6a6a78;
+  margin-top: 2px;
+}
+
+.charaTag {
+  font-size: 16px;
+  color: #f59e0b;
+  font-weight: bold;
+  margin-right: 6px;
+  margin-bottom: 8px;
+}
+
+.ageNum {
+  font-size: 52px;
+  color: #3d7eff;
+  font-weight: bold;
+}
+
+.ageUnit {
+  font-size: 20px;
+  color: #7a7a88;
+  margin-left: 4px;
+  margin-bottom: 6px;
+}
+
+.body {
+  width: 364px;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+}
+
+.g0 {
+  background-color: #1a1a22;
+  border-top-color: #2a2a34;
+  border-right-color: #2a2a34;
+  border-bottom-color: #2a2a34;
+  border-left-color: #2a2a34;
+}
+
+.g1 {
+  background-color: #16305c;
+  border-top-color: #3d7eff;
+  border-right-color: #3d7eff;
+  border-bottom-color: #3d7eff;
+  border-left-color: #3d7eff;
+}
+
+.g2 {
+  background-color: #3d1a66;
+  border-top-color: #a855f7;
+  border-right-color: #a855f7;
+  border-bottom-color: #a855f7;
+  border-left-color: #a855f7;
+}
+
+.g3 {
+  background-color: #663d0a;
+  border-top-color: #f59e0b;
+  border-right-color: #f59e0b;
+  border-bottom-color: #f59e0b;
+  border-left-color: #f59e0b;
+}
+
+.g4 {
+  background-color: #5c1020;
+  border-top-color: #ef4444;
+  border-right-color: #ef4444;
+  border-bottom-color: #ef4444;
+  border-left-color: #ef4444;
+}
+
+.evText {
+  width: 100%;
+  font-size: 26px;
+  color: #ededf0;
+  text-align: center;
+}
+
+.evPost {
+  width: 100%;
+  font-size: 21px;
+  color: #9a9aa5;
+  text-align: center;
+  margin-top: 10px;
+}
+
+.evEff {
+  width: 100%;
+  font-size: 20px;
+  color: #3d7eff;
+  text-align: center;
+  margin-top: 8px;
+}
+
+.evAch {
+  width: 100%;
+  font-size: 19px;
+  color: #f59e0b;
+  text-align: center;
+  margin-top: 8px;
+}
+
+.bottom {
+  width: 364px;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+.props {
+  width: 364px;
+  height: 56px;
+  background-color: #08080c;
+  border-radius: 14px;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  border-top-color: #2a2a34;
+  border-right-color: #2a2a34;
+  border-bottom-color: #2a2a34;
+  border-left-color: #2a2a34;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.propText {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.btnRow {
+  width: 364px;
+  height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.autoBtn {
+  width: 164px;
+  height: 44px;
+  background-color: #24242c;
+  border-radius: 22px;
+  justify-content: center;
+  align-items: center;
+}
+
+.autoText {
+  font-size: 19px;
+  color: #ededf0;
+}
+
+.exitBtn {
+  width: 132px;
+  height: 44px;
+  background-color: #2a2a34;
+  border-radius: 22px;
+  justify-content: center;
+  align-items: center;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  border-top-color: #3a3a46;
+  border-right-color: #3a3a46;
+  border-bottom-color: #3a3a46;
+  border-left-color: #3a3a46;
+}
+
+.exitText {
+  font-size: 15px;
+  color: #dcdce4;
+  font-weight: bold;
+}
+
+.suicideBtn {
+  width: 46px;
+  height: 44px;
+  background-color: #3a1414;
+  border-radius: 22px;
+  justify-content: center;
+  align-items: center;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+  border-top-color: #5c2020;
+  border-right-color: #5c2020;
+  border-bottom-color: #5c2020;
+  border-left-color: #5c2020;
+}
+
+.suicideText {
+  font-size: 14px;
+  color: #ff8a8a;
+  font-weight: bold;
+}
+
+.suiMask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.72);
+  justify-content: center;
+  align-items: center;
+}
+
+.suiDlg {
+  width: 320px;
+  background-color: #1a1a22;
+  border-radius: 18px;
+  flex-direction: column;
+  padding-left: 18px;
+  padding-right: 18px;
+  padding-top: 18px;
+  padding-bottom: 16px;
+}
+
+.suiTitle {
+  width: 284px;
+  font-size: 24px;
+  color: #ffffff;
+  font-weight: bold;
+  text-align: center;
+}
+
+.suiSub {
+  width: 284px;
+  font-size: 15px;
+  color: #8a8a98;
+  text-align: center;
+  margin-top: 6px;
+}
+
+.suiRow {
+  width: 284px;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.suiBtn {
+  width: 134px;
+  height: 50px;
+  background-color: #2a2a34;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+}
+
+.suiRed {
+  background-color: #b91c1c;
+}
+
+.suiBtnText {
+  font-size: 20px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.finishBtn {
+  width: 364px;
+  height: 50px;
+  background-color: #3d7eff;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.finishText {
+  font-size: 21px;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+@media screen and (min-width:150) and (max-width:180) and (max-aspect-ratio:0.75) {
+  .top {
+    height: 100px;
+  }
+  
+  .ffBtn {
+    width: 92px;
+    height: 64px;
+    border-radius: 32px;
+  }
+  
+  .ffText {
+    font-size: 15px;
+  }
+  
+  .topMid {
+    width: 150px;
+    height: 100px;
+  }
+  
+  .charaTag {
+    font-size: 18px;
+  }
+  
+  .speedTag {
+    font-size: 13px;
+  }
+  
+  .body {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  
+  .evEff {
+    font-size: 22px;
+  }
+  
+  .evAch {
+    font-size: 22px;
+  }
+  
+  .props {
+    height: 64px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  
+  .btnRow {
+    height: 58px;
+  }
+  
+  .autoBtn {
+    width: 174px;
+    height: 58px;
+    border-radius: 29px;
+  }
+  
+  .exitBtn {
+    width: 138px;
+    height: 58px;
+    border-radius: 29px;
+  }
+  
+  .exitText {
+    font-size: 16px;
+  }
+  
+  .suicideBtn {
+    width: 46px;
+    height: 58px;
+    border-radius: 29px;
+  }
+  
+  .suiMask {
+    height: 100%;
+  }
+  
+  .finishBtn {
+    height: 58px;
+    border-radius: 29px;
+  }
+  
+  .autoText {
+    font-size: 24px;
+  }
+  
+  .finishText {
+    font-size: 25px;
+  }
+  
+  .maskText {
+    font-size: 23px;
+  }
+  
+  .maskPct {
+    font-size: 23px;
+  }
+  
+  .mask {
+    height: 100%;
+  }
+}
+
+/* ===== 人生页：胶囊屏（手环 9/10/11）===== */
+@media screen and (shape: pill-shaped) {
+  .page { padding: 216px 34px; }
+  .top { width: 100%; height: 170px; flex-direction: row; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; justify-content: space-between; margin-bottom: 6px; }
+  .topMid { order: 1; width: 100%; height: 72px; }
+  .leftCol { order: 2; width: 100%; height: 44px; flex-direction: row; justify-content: space-between; margin-top: 5px; }
+  .rightCol { order: 3; width: 100%; height: 44px; flex-direction: row; justify-content: space-between; margin-top: 5px; }
+  .topCol { height: 44px; }
+  .stepBtn, .ffBtn2 { width: 176px; height: 44px; border-radius: 22px; }
+  .stepText, .ffText { font-size: 21px; }
+  .ageNum { font-size: 44px; }
+  .ageUnit { font-size: 18px; margin-left: 3px; margin-bottom: 4px; }
+  .charaTag { font-size: 17px; margin-right: 5px; margin-bottom: 6px; }
+  .speedTag { font-size: 15px; margin-top: 0; }
+  .body { width: 100%; border-radius: 18px; padding-left: 8px; padding-right: 8px; }
+  .evPost { margin-top: 6px; }
+  .evEff { margin-top: 4px; }
+  .evAch { margin-top: 4px; }
+  .bottom { width: 100%; margin-top: 6px; }
+  .props { width: 100%; height: 88px; flex-wrap: wrap; justify-content: flex-start; padding-left: 10px; padding-right: 10px; padding-top: 5px; padding-bottom: 5px; border-radius: 16px; }
+  .propText { width: 114px; height: 36px; line-height: 36px; text-align: center; }
+  .btnRow { width: 100%; height: 54px; margin-top: 6px; }
+  .autoBtn { width: 162px; height: 54px; border-radius: 27px; }
+  .autoText { font-size: 22px; }
+  .exitBtn { width: 136px; height: 54px; border-radius: 27px; }
+  .exitText { font-size: 17px; }
+  .suicideBtn { width: 48px; height: 54px; border-radius: 27px; }
+  .suicideText { font-size: 15px; }
+  .finishBtn { width: 100%; height: 64px; border-radius: 32px; margin-top: 6px; }
+  .finishText { font-size: 26px; }
+  .maskTitle { font-size: 42px; }
+  .maskText { font-size: 26px; }
+  .barTrack { width: 300px; }
+  .maskPct { font-size: 24px; }
+  .suiDlg { width: 344px; border-radius: 22px; padding: 20px; }
+  .suiTitle { width: 100%; font-size: 30px; }
+  .suiSub { width: 100%; font-size: 19px; margin-top: 8px; }
+  .suiRow { width: 100%; margin-top: 18px; }
+  .suiBtn { width: 150px; height: 62px; border-radius: 31px; }
+  .suiBtnText { font-size: 24px; }
+}
+/* ===== 人生页：圆形屏（Watch S4/S5）===== */
+@media screen and (shape: circle) {
+  .page { padding: 64px; }
+  .top { width: 100%; height: 108px; flex-direction: row; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; justify-content: space-between; margin-bottom: 4px; }
+  .topMid { order: 1; width: 100%; height: 44px; }
+  .leftCol { order: 2; width: 100%; height: 28px; flex-direction: row; justify-content: space-between; margin-top: 4px; }
+  .rightCol { order: 3; width: 100%; height: 28px; flex-direction: row; justify-content: space-between; margin-top: 4px; }
+  .topCol { height: 28px; }
+  .stepBtn, .ffBtn2 { width: 148px; height: 28px; border-radius: 14px; }
+  .stepText, .ffText { font-size: 14px; }
+  .ageNum { font-size: 28px; }
+  .ageUnit { font-size: 12px; margin-left: 2px; margin-bottom: 2px; }
+  .charaTag { font-size: 11px; margin-right: 3px; margin-bottom: 3px; }
+  .speedTag { font-size: 11px; margin-top: 0; }
+  .body { width: 100%; border-radius: 12px; padding-left: 8px; padding-right: 8px; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; }
+  .evPost { margin-top: 3px; }
+  .evEff { font-size: 14px; margin-top: 2px; }
+  .evAch { font-size: 13px; margin-top: 2px; }
+  .bottom { width: 100%; margin-top: 4px; }
+  .props { width: 100%; height: 24px; padding-left: 4px; padding-right: 4px; border-radius: 8px; }
+  .propText { width: 58px; height: 22px; line-height: 22px; text-align: center; }
+  .btnRow { width: 100%; height: 32px; margin-top: 4px; }
+  .autoBtn { width: 118px; height: 32px; border-radius: 16px; }
+  .autoText { font-size: 15px; }
+  .exitBtn { width: 106px; height: 32px; border-radius: 16px; }
+  .exitText { font-size: 12px; }
+  .suicideBtn { width: 40px; height: 32px; border-radius: 16px; }
+  .suicideText { font-size: 12px; }
+  .finishBtn { width: 100%; height: 36px; border-radius: 18px; margin-top: 4px; }
+  .finishText { font-size: 15px; }
+  .maskTitle { font-size: 26px; margin-bottom: 8px; }
+  .maskText { font-size: 15px; }
+  .barTrack { width: 220px; height: 8px; margin-top: 10px; }
+  .barFill { height: 8px; }
+  .maskPct { font-size: 13px; margin-top: 6px; }
+  .suiDlg { width: 272px; border-radius: 14px; padding: 12px; }
+  .suiTitle { width: 100%; font-size: 17px; }
+  .suiSub { width: 100%; font-size: 11px; margin-top: 4px; }
+  .suiRow { width: 100%; margin-top: 10px; }
+  .suiBtn { width: 116px; height: 36px; border-radius: 18px; }
+  .suiBtnText { font-size: 13px; }
+}
+
+</style>
